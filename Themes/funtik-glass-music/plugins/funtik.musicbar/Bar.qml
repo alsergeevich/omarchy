@@ -2246,7 +2246,7 @@ Item {
 
         anchors.fill: parent
         visible: root.musicVisualizerEnabled && root.musicVisualizerPresence > 0.001
-        opacity: root.musicVisualizerPresence * 0.90
+        opacity: root.musicVisualizerPresence * 0.96
 
         onPaint: {
           var ctx = getContext("2d")
@@ -2308,9 +2308,9 @@ Item {
           var sheen = root.vertical
             ? ctx.createLinearGradient(0, 0, w, 0)
             : ctx.createLinearGradient(0, 0, 0, h)
-          sheen.addColorStop(0, "rgba(255,255,255,0.10)")
-          sheen.addColorStop(0.5, "rgba(255,255,255,0.02)")
-          sheen.addColorStop(1, "rgba(0,0,0,0.14)")
+          sheen.addColorStop(0, "rgba(255,255,255,0.04)")
+          sheen.addColorStop(0.5, "rgba(255,255,255,0.00)")
+          sheen.addColorStop(1, "rgba(0,0,0,0.16)")
           ctx.fillStyle = sheen
           ctx.fillRect(0, 0, w, h)
           ctx.restore()
