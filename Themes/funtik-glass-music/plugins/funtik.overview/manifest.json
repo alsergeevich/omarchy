@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "funtik.overview",
+  "name": "Workspaces Overview",
+  "version": "1.0.0",
+  "author": "funtik",
+  "description": "All workspaces as tiles: click to switch, drag windows between workspaces",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Workspaces Overview",
+    "description": "Overview of every workspace as tiles; click a tile to switch, drag a window chip onto another tile to move it there",
+    "category": "Compositor",
+    "allowMultiple": false,
+    "defaultSection": "left"
+  }
+}

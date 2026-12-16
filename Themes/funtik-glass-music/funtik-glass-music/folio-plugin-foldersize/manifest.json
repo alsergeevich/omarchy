@@ -1,0 +1,6 @@
+{
+  "folio": 1,
+  "actions": [
+    { "id": "size", "label": "Размер", "single": true, "command": ["./size"] }
+  ]
+}

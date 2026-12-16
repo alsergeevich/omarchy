@@ -1,0 +1,5 @@
+# Funtik Glass: a 1px neon rim everywhere (merged into the generated
+# shell.toml at theme-apply time by omarchy-theme-set-templates).
+active-border       = "accent foreground 45deg"
+active-border-alpha = 0.45
+active-border-width = 1

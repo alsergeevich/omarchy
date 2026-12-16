@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "funtik.musicbar",
+  "name": "Funtik Music Bar",
+  "version": "1.0.0",
+  "author": "funtik",
+  "description": "Funtik Glass bar with a frequency-coloured music visualizer",
+  "kinds": [
+    "bar"
+  ],
+  "entryPoints": {
+    "bar": "Bar.qml"
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.bar"
+  }
+}

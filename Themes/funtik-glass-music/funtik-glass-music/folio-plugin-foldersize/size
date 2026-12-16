@@ -1,0 +1,11 @@
+#!/bin/sh
+# Размер выбранного файла или папки (рекурсивно для папок) — уведомлением Folio.
+quote() { printf '"%s"' "$(printf '%s' "$1" | tr '\n\r\t' '   ' | sed 's/\\/\\\\/g; s/"/\\"/g')"; }
+
+name=$(basename -- "$1")
+size=$(du -sh -- "$1" 2>/dev/null | cut -f1)
+if [ -z "$size" ]; then
+  printf '{"error": ["Не удалось посчитать размер: %%1", %s]}\n' "$(quote "$name")"
+  exit 1
+fi
+printf '{"notice": ["%%1 — %s", %s]}\n' "$size" "$(quote "$name")"
