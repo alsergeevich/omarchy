@@ -2246,7 +2246,7 @@ Item {
 
         anchors.fill: parent
         visible: root.musicVisualizerEnabled && root.musicVisualizerPresence > 0.001
-        opacity: root.musicVisualizerPresence * 0.84
+        opacity: root.musicVisualizerPresence * 0.90
 
         onPaint: {
           var ctx = getContext("2d")
