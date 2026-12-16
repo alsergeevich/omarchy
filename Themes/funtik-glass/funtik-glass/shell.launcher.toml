@@ -1,0 +1,6 @@
+border                = "accent foreground 45deg"
+border-alpha          = 0.45
+border-width          = 1
+selected-border       = "accent foreground 45deg"
+selected-border-alpha = 0.7
+selected-border-width = 1

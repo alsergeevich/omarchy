@@ -1,0 +1,139 @@
+{
+  "bar": {
+    "id": "funtik.bar",
+    "background": "glassy",
+    "position": "top",
+    "layout": {
+      "center": [
+        {
+          "format": "dddd HH:mm",
+          "formatAlt": "d MMMM 'W'ww yyyy",
+          "id": "funtik.clock",
+          "verticalFormat": "HH\n—\nmm"
+        }
+      ],
+      "centerBegin": [
+        {
+          "id": "omarchy.indicators"
+        }
+      ],
+      "centerEnd": [
+        {
+          "cities": [
+            {
+              "name": "Yekaterinburg",
+              "zone": "Asia/Yekaterinburg"
+            },
+            {
+              "name": "Tokyo",
+              "zone": "Asia/Tokyo"
+            },
+            {
+              "name": "Los Angeles",
+              "zone": "America/Los_Angeles"
+            },
+            {
+              "name": "New York",
+              "zone": "America/New_York"
+            },
+            {
+              "name": "London",
+              "zone": "Europe/London"
+            }
+          ],
+          "id": "funtik.elsewhen"
+        },
+        {
+          "id": "funtik.weather"
+        },
+        {
+          "id": "omarchy.system-update"
+        }
+      ],
+      "left": [
+        {
+          "id": "omarchy.menu"
+        },
+        {
+          "id": "funtik.workspaces"
+        },
+        {
+          "id": "funtik.overview"
+        }
+      ],
+      "right": [
+        {
+          "hidden": [],
+          "id": "funtik.tray",
+          "pinned": [
+            "TelegramDesktop"
+          ]
+        },
+        {
+          "id": "funtik.camera"
+        },
+        {
+          "id": "omarchy.keyboard-layout"
+        },
+        {
+          "id": "funtik.agents"
+        },
+        {
+          "id": "funtik.bluetooth"
+        },
+        {
+          "id": "funtik.mv7plus"
+        },
+        {
+          "id": "funtik.audio"
+        },
+        {
+          "id": "funtik.network"
+        },
+        {
+          "id": "funtik.monitor"
+        },
+        {
+          "id": "funtik.power"
+        }
+      ],
+      "tray": [
+        {
+          "id": "superwhisper.panel"
+        }
+      ]
+    }
+  },
+  "dock": {
+    "background": "glassy",
+    "pinned": [
+      "folio",
+      "omarchy-terminal",
+      "dev.zed.Zed",
+      "com.microsoft.VSCode",
+      "omarchy-agent",
+      "omacalc",
+      "omawrite",
+      "yandexmusic",
+      "nvim",
+      "Activity Monitor",
+      "ru.yandex.Browser",
+      "google-chrome",
+      "AmneziaVPN"
+    ],
+    "position": "bottom",
+    "visibility": "first-app"
+  },
+  "plugins": [
+    {
+      "id": "funtik.dock"
+    },
+    {
+      "id": "funtik.notifications"
+    }
+  ],
+  "disabledPlugins": [
+    "omarchy.dock",
+    "omarchy.notifications"
+  ]
+}
