@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "funtik.overview",
   "name": "Workspaces Overview",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "funtik",
   "description": "All workspaces as tiles: click to switch, drag windows between workspaces",
   "kinds": [

@@ -262,11 +262,11 @@ BarWidget {
 
       readonly property int cols: Math.min(3, Math.max(1, root.workspaceIds().length))
       readonly property int rows: Math.max(1, Math.ceil(root.workspaceIds().length / cols))
-      readonly property int tileH: Style.space(168)
-      readonly property int tileGap: Style.space(12)
+      readonly property int tileH: Style.space(250)
+      readonly property int tileGap: Style.space(16)
 
       anchors.centerIn: parent
-      width: Math.max(Style.space(320), Math.min(panel.width - Style.space(120), Style.space(1240)))
+      width: Math.max(Style.space(360), Math.min(panel.width - Style.space(120), Style.space(1600)))
       height: header.implicitHeight + Style.space(14)
         + rows * tileH + (rows - 1) * tileGap + padding * 2
       radius: Style.cornerRadius
@@ -365,8 +365,8 @@ BarWidget {
 
               Column {
                 anchors.fill: parent
-                anchors.margins: Style.space(12)
-                spacing: Style.space(8)
+                anchors.margins: Style.space(14)
+                spacing: Style.space(10)
 
                 Row {
                   width: parent.width
@@ -398,111 +398,177 @@ BarWidget {
                     text: tile.wins.length > 0 ? Commons.I18n.formatNumber(tile.wins.length) : ""
                     color: Qt.darker(Commons.Color.popups.text, 1.4)
                     font.family: Style.font.family
-                    font.pixelSize: Style.font.bodySmall
+                    font.pixelSize: Style.font.body
                   }
                 }
 
-                Column {
+                Item {
+                  id: listArea
                   width: parent.width
-                  spacing: Style.space(4)
-                  clip: true
+                  height: parent.height - y
 
-                  Repeater {
-                    model: tile.wins.slice(0, 4)
+                  Flickable {
+                    id: flick
+                    anchors.fill: parent
+                    anchors.rightMargin: flick.contentHeight > flick.height ? Style.space(10) : 0
+                    contentWidth: width
+                    contentHeight: chipsColumn.implicitHeight
+                    boundsBehavior: Flickable.StopAtBounds
+                    clip: true
+                    interactive: false
 
-                    Item {
-                      id: chip
-                      required property var modelData
-                      property point pressPoint
-                      property bool moved: false
+                    Column {
+                      id: chipsColumn
+                      width: flick.width
+                      spacing: Style.space(6)
 
-                      width: parent.width
-                      height: Style.space(28)
+                      Repeater {
+                        model: tile.wins
 
-                      Rectangle {
-                        anchors.fill: parent
-                        radius: Style.cornerRadius
-                        color: Util.alpha(Commons.Color.foreground, chipMouse.containsMouse ? 0.14 : 0.07)
-                      }
+                        Item {
+                          id: chip
+                          required property var modelData
+                          property point pressPoint
+                          property bool moved: false
 
-                      Image {
-                        anchors.left: parent.left
-                        anchors.leftMargin: Style.space(8)
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Style.space(18)
-                        height: Style.space(18)
-                        sourceSize: Qt.size(36, 36)
-                        source: root.iconFor(modelData.appId)
-                        fillMode: Image.PreserveAspectFit
-                        smooth: true
-                        mipmap: true
-                      }
+                          width: parent.width
+                          height: Style.space(36)
 
-                      Text {
-                        anchors.left: parent.left
-                        anchors.leftMargin: Style.space(34)
-                        anchors.right: parent.right
-                        anchors.rightMargin: Style.space(8)
-                        anchors.verticalCenter: parent.verticalCenter
-                        textFormat: Text.PlainText
-                        text: modelData.title
-                        color: Commons.Color.popups.text
-                        font.family: Style.font.family
-                        font.pixelSize: Style.font.bodySmall
-                        elide: Text.ElideRight
-                      }
-
-                      MouseArea {
-                        id: chipMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        preventStealing: true
-                        onPressed: function(event) {
-                          chip.moved = false
-                          chip.pressPoint = Qt.point(event.x, event.y)
-                          root.dragWin = chip.modelData
-                        }
-                        onPositionChanged: function(event) {
-                          if (!chipMouse.pressedButtons) return
-                          var at = chip.mapToItem(panel.contentItem, event.x, event.y)
-                          root.dragPoint = at
-                          if (!root.dragging && Math.hypot(event.x - chip.pressPoint.x, event.y - chip.pressPoint.y) > Style.space(6)) {
-                            root.dragging = true
-                            chip.moved = true
+                          Rectangle {
+                            anchors.fill: parent
+                            radius: Style.cornerRadius
+                            color: Util.alpha(Commons.Color.foreground, chipMouse.containsMouse ? 0.14 : 0.07)
                           }
-                          if (root.dragging) root.hoverTile = root.tileIdAt(at)
-                        }
-                        onReleased: function(event) {
-                          if (root.dragging) {
-                            var target = root.tileIdAt(chip.mapToItem(panel.contentItem, event.x, event.y))
-                            root.dragging = false
-                            root.hoverTile = -1
-                            if (target >= 1 && target !== tile.wsId)
-                              root.moveWindow(chip.modelData, target)
+
+                          Image {
+                            anchors.left: parent.left
+                            anchors.leftMargin: Style.space(8)
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Style.space(22)
+                            height: Style.space(22)
+                            sourceSize: Qt.size(44, 44)
+                            source: root.iconFor(modelData.appId)
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            mipmap: true
                           }
-                          root.dragWin = null
-                        }
-                        onCanceled: {
-                          root.dragging = false
-                          root.hoverTile = -1
-                          root.dragWin = null
-                        }
-                        onClicked: {
-                          if (chip.moved) return
-                          root.focusWindow(chip.modelData)
+
+                          Text {
+                            anchors.left: parent.left
+                            anchors.leftMargin: Style.space(38)
+                            anchors.right: parent.right
+                            anchors.rightMargin: Style.space(8)
+                            anchors.verticalCenter: parent.verticalCenter
+                            textFormat: Text.PlainText
+                            text: modelData.title
+                            color: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                            elide: Text.ElideRight
+                          }
+
+                          MouseArea {
+                            id: chipMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            preventStealing: true
+                            acceptedButtons: Qt.LeftButton
+                            onPressed: function(event) {
+                              chip.moved = false
+                              chip.pressPoint = Qt.point(event.x, event.y)
+                              root.dragWin = chip.modelData
+                            }
+                            onPositionChanged: function(event) {
+                              if (!chipMouse.pressedButtons) return
+                              var at = chip.mapToItem(panel.contentItem, event.x, event.y)
+                              root.dragPoint = at
+                              if (!root.dragging && Math.hypot(event.x - chip.pressPoint.x, event.y - chip.pressPoint.y) > Style.space(6)) {
+                                root.dragging = true
+                                chip.moved = true
+                              }
+                              if (root.dragging) root.hoverTile = root.tileIdAt(at)
+                            }
+                            onReleased: function(event) {
+                              if (root.dragging) {
+                                var target = root.tileIdAt(chip.mapToItem(panel.contentItem, event.x, event.y))
+                                root.dragging = false
+                                root.hoverTile = -1
+                                if (target >= 1 && target !== tile.wsId)
+                                  root.moveWindow(chip.modelData, target)
+                              }
+                              root.dragWin = null
+                            }
+                            onCanceled: {
+                              root.dragging = false
+                              root.hoverTile = -1
+                              root.dragWin = null
+                            }
+                            onClicked: {
+                              if (chip.moved) return
+                              root.focusWindow(chip.modelData)
+                            }
+                          }
                         }
                       }
                     }
                   }
 
-                  Text {
-                    visible: tile.wins.length > 4
-                    textFormat: Text.PlainText
-                    text: "+" + Commons.I18n.formatNumber(tile.wins.length - 4)
-                    color: Qt.darker(Commons.Color.popups.text, 1.4)
-                    font.family: Style.font.family
-                    font.pixelSize: Style.font.bodySmall
+                  WheelHandler {
+                    target: flick
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                    onWheel: function(event) {
+                      var maxY = Math.max(0, flick.contentHeight - flick.height)
+                      if (maxY <= 0) return
+                      var delta = event.pixelDelta.y !== 0 ? event.pixelDelta.y : event.angleDelta.y * 0.65
+                      flick.contentY = Math.max(0, Math.min(maxY, flick.contentY - delta))
+                    }
+                  }
+
+                  // Thin scrollbar shown only when the windows do not fit.
+                  Item {
+                    id: scrollbar
+                    visible: flick.contentHeight > flick.height
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    width: Style.space(4)
+
+                    readonly property real maxY: Math.max(0, flick.contentHeight - flick.height)
+                    readonly property real thumbH: Math.max(Style.space(24), height * flick.height / Math.max(flick.height, flick.contentHeight))
+
+                    Rectangle {
+                      anchors.fill: parent
+                      radius: width / 2
+                      color: Util.alpha(Commons.Color.foreground, 0.14)
+                    }
+
+                    Rectangle {
+                      width: parent.width
+                      height: scrollbar.thumbH
+                      radius: width / 2
+                      color: Util.alpha(Commons.Color.foreground, scrollMouse.containsMouse ? 0.55 : 0.35)
+                      y: scrollbar.maxY > 0 ? (flick.contentY / scrollbar.maxY) * (scrollbar.height - height) : 0
+                    }
+
+                    MouseArea {
+                      id: scrollMouse
+                      anchors.fill: parent
+                      hoverEnabled: true
+                      preventStealing: true
+                      property real pressY: 0
+                      property real startContentY: 0
+                      onPressed: function(event) {
+                        scrollMouse.pressY = event.y
+                        scrollMouse.startContentY = flick.contentY
+                      }
+                      onPositionChanged: function(event) {
+                        if (!scrollMouse.pressed) return
+                        var maxY = Math.max(0, flick.contentHeight - flick.height)
+                        var track = Math.max(1, scrollbar.height - scrollbar.thumbH)
+                        flick.contentY = Math.max(0, Math.min(maxY, scrollMouse.startContentY + (event.y - scrollMouse.pressY) / track * maxY))
+                      }
+                    }
                   }
                 }
               }
