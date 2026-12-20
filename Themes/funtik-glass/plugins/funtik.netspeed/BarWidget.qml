@@ -34,26 +34,6 @@ BarWidget {
     && root.links.length > 0 && !root.links.some(function(link) { return link.name === root.selectedInterface })
     && !root.devStats[root.selectedInterface]
 
-  FontMetrics {
-    id: arrowMetrics
-    font.family: root.fontFamily
-    font.pixelSize: Style.font.body
-  }
-
-  FontMetrics {
-    id: numberMetrics
-    font.family: root.fontFamily
-    font.pixelSize: Style.font.body
-  }
-
-  readonly property real arrowWidth: Math.ceil(Math.max(arrowMetrics.advanceWidth("↓"), arrowMetrics.advanceWidth("↑")))
-  readonly property real valueWidth: Math.ceil(Math.max(numberMetrics.advanceWidth("00.00"), numberMetrics.advanceWidth("0000"))) + 1
-  readonly property real unitWidth: Math.ceil(Math.max(
-    numberMetrics.advanceWidth("Б/с"),
-    numberMetrics.advanceWidth("КБ/с"),
-    numberMetrics.advanceWidth("МБ/с"),
-    numberMetrics.advanceWidth("ГБ/с"))) + 1
-
   visible: true
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
@@ -360,11 +340,9 @@ BarWidget {
     property string arrow: "↓"
     property real rate: 0
     readonly property var formatted: Model.formatRate(rate)
-    spacing: Style.space(3)
+    spacing: Style.space(2)
 
     Text {
-      width: root.arrowWidth
-      horizontalAlignment: Text.AlignHCenter
       anchors.verticalCenter: parent.verticalCenter
       textFormat: Text.PlainText
       text: readout.arrow
@@ -374,8 +352,6 @@ BarWidget {
     }
 
     Text {
-      width: root.valueWidth
-      horizontalAlignment: Text.AlignRight
       anchors.verticalCenter: parent.verticalCenter
       textFormat: Text.PlainText
       text: readout.formatted.value
@@ -385,8 +361,6 @@ BarWidget {
     }
 
     Text {
-      width: root.unitWidth
-      horizontalAlignment: Text.AlignLeft
       anchors.verticalCenter: parent.verticalCenter
       textFormat: Text.PlainText
       text: readout.formatted.unit
@@ -454,7 +428,7 @@ BarWidget {
     id: contentRow
     visible: !root.vertical
     anchors.centerIn: parent
-    spacing: Style.space(8)
+    spacing: Style.space(6)
 
     RateReadout {
       arrow: "↓"
