@@ -28,6 +28,8 @@ BarWidget {
   readonly property string fontFamily: root.bar && root.bar.fontFamily ? root.bar.fontFamily : Style.font.family
   readonly property color foreground: root.bar && root.bar.barForeground !== undefined ? root.bar.barForeground : Commons.Color.foreground
   readonly property color accent: Commons.Color.accent
+  readonly property color rxColor: "#6cb6ff"
+  readonly property color txColor: "#6dd58c"
   readonly property color dim: Qt.darker(root.foreground, 1.4)
   readonly property string activeAddress: root.activeIface !== "" && root.addrs[root.activeIface] ? String(root.addrs[root.activeIface]) : ""
   readonly property bool configuredMissing: root.selectedInterface !== ""
@@ -339,6 +341,7 @@ BarWidget {
     id: readout
     property string arrow: "↓"
     property real rate: 0
+    property color tint: root.foreground
     readonly property var formatted: Model.formatRate(rate)
     spacing: Style.space(2)
 
@@ -346,7 +349,7 @@ BarWidget {
       anchors.verticalCenter: parent.verticalCenter
       textFormat: Text.PlainText
       text: readout.arrow
-      color: root.dim
+      color: Util.alpha(readout.tint, 0.8)
       font.family: root.fontFamily
       font.pixelSize: Style.font.body
     }
@@ -355,7 +358,7 @@ BarWidget {
       anchors.verticalCenter: parent.verticalCenter
       textFormat: Text.PlainText
       text: readout.formatted.value
-      color: root.foreground
+      color: readout.tint
       font.family: root.fontFamily
       font.pixelSize: Style.font.body
     }
@@ -364,7 +367,7 @@ BarWidget {
       anchors.verticalCenter: parent.verticalCenter
       textFormat: Text.PlainText
       text: readout.formatted.unit
-      color: root.foreground
+      color: readout.tint
       font.family: root.fontFamily
       font.pixelSize: Style.font.body
     }
@@ -375,6 +378,7 @@ BarWidget {
     property string arrowText: "↓"
     property string titleText: "Входящая"
     property real rate: 0
+    property color tint: root.foreground
     readonly property var formatted: Model.formatRate(rate)
     height: Style.space(64)
     radius: Style.spacing.labelGap
@@ -400,11 +404,27 @@ BarWidget {
         anchors.horizontalCenter: parent.horizontalCenter
         textFormat: Text.PlainText
         text: card.formatted.value + " " + card.formatted.unit
-        color: root.foreground
+        color: card.tint
         font.family: root.fontFamily
         font.pixelSize: Style.font.title
         font.bold: true
       }
+    }
+  }
+
+  BorderSurface {
+    id: widgetBackground
+    anchors.fill: parent
+    anchors.topMargin: Style.space(1)
+    anchors.bottomMargin: Style.space(1)
+    radius: Style.spacing.labelGap
+    color: root.opened
+      ? Util.alpha(root.foreground, 0.13)
+      : (button.tooltipHovered ? Util.alpha(root.foreground, 0.1) : Util.alpha(root.foreground, 0.065))
+    borderSpec: Border.none()
+
+    Behavior on color {
+      ColorAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic }
     }
   }
 
@@ -433,12 +453,14 @@ BarWidget {
     RateReadout {
       arrow: "↓"
       rate: root.rxRate
+      tint: root.rxColor
       anchors.verticalCenter: parent.verticalCenter
     }
 
     RateReadout {
       arrow: "↑"
       rate: root.txRate
+      tint: root.txColor
       anchors.verticalCenter: parent.verticalCenter
     }
   }
@@ -516,6 +538,7 @@ BarWidget {
           arrowText: "↓"
           titleText: "Входящая"
           rate: root.rxRate
+          tint: root.rxColor
         }
 
         SpeedCard {
@@ -523,6 +546,7 @@ BarWidget {
           arrowText: "↑"
           titleText: "Исходящая"
           rate: root.txRate
+          tint: root.txColor
         }
       }
 
