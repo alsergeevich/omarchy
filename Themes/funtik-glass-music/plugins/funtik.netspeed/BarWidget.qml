@@ -36,6 +36,30 @@ BarWidget {
     && root.links.length > 0 && !root.links.some(function(link) { return link.name === root.selectedInterface })
     && !root.devStats[root.selectedInterface]
 
+  FontMetrics {
+    id: readoutMetrics
+    font.family: root.fontFamily
+    font.pixelSize: Style.font.body
+  }
+
+  readonly property real maxArrowWidth: Math.ceil(Math.max(
+    readoutMetrics.advanceWidth("↓"),
+    readoutMetrics.advanceWidth("↑")))
+  readonly property real maxRateWidth: Math.ceil(
+    readoutMetrics.advanceWidth("1023")
+    + Math.max(
+      readoutMetrics.advanceWidth("Б/с"),
+      readoutMetrics.advanceWidth("КБ/с"),
+      readoutMetrics.advanceWidth("МБ/с"),
+      readoutMetrics.advanceWidth("ГБ/с")))
+  // Keep the slot wide enough for the longest normal readout ("1023 КБ/с")
+  // so neighbouring bar icons hold still while the numbers change.
+  readonly property real fixedWidgetWidth: Math.ceil(
+    (maxArrowWidth + maxRateWidth) * 2
+    + Style.space(2) * 4
+    + Style.space(6)
+    + Style.spaceReal(8.5) * 2) + Style.space(2)
+
   visible: true
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
@@ -435,7 +459,7 @@ BarWidget {
     text: ""
     labelVisible: false
     hasVisualContent: true
-    fixedWidth: root.vertical ? -1 : contentRow.implicitWidth + Style.spaceReal(8.5) * 2
+    fixedWidth: root.vertical ? -1 : root.fixedWidgetWidth
     fixedHeight: root.vertical ? verticalContent.implicitHeight + Style.space(10) : -1
     tooltipText: root.tooltipText()
 
