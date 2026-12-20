@@ -463,8 +463,8 @@ BarWidget {
       var ty = p + dy
       var by = h - p + dy
       var tx = w * 0.30
-      var bx = w * 0.36
-      var tailR = h * 0.27
+      var bx = w * 0.34
+      var tailR = h * 0.23
       var tailCy = cy + 0.3 + dy
       var tailX = r - tailR
       var k = 0.5523
@@ -473,13 +473,16 @@ BarWidget {
         return drop.n(x) + " " + drop.n(y)
       }
 
+      // A full head on the left (peak at .30w) that slopes down into a much
+      // smaller rounded tail, so the silhouette reads as a horizontal bead,
+      // not a capsule.
       return "M " + pt(l, cy)
-        + " C " + pt(l, cy - h * 0.30) + " " + pt(w * 0.12, ty) + " " + pt(tx, ty)
-        + " C " + pt(w * 0.58, ty) + " " + pt(tailX - tailR * 1.2, tailCy - tailR) + " " + pt(tailX, tailCy - tailR)
+        + " C " + pt(l, cy - h * 0.32) + " " + pt(w * 0.12, ty) + " " + pt(tx, ty)
+        + " C " + pt(w * 0.50, ty) + " " + pt(tailX - tailR * 3.0, tailCy - tailR) + " " + pt(tailX, tailCy - tailR)
         + " C " + pt(tailX + tailR * k, tailCy - tailR) + " " + pt(r, tailCy - tailR * k) + " " + pt(r, tailCy)
         + " C " + pt(r, tailCy + tailR * k) + " " + pt(tailX + tailR * k, tailCy + tailR) + " " + pt(tailX, tailCy + tailR)
-        + " C " + pt(w * 0.63, tailCy + tailR) + " " + pt(w * 0.52, by) + " " + pt(bx, by)
-        + " C " + pt(w * 0.14, by) + " " + pt(l, cy + h * 0.30) + " " + pt(l, cy)
+        + " C " + pt(w * 0.84, tailCy + tailR) + " " + pt(w * 0.60, by) + " " + pt(bx, by)
+        + " C " + pt(w * 0.14, by) + " " + pt(l, cy + h * 0.34) + " " + pt(l, cy)
         + " Z"
     }
 
@@ -495,6 +498,21 @@ BarWidget {
         + " C " + pt(w * 0.09, h * 0.19) + " " + pt(w * 0.21, h * 0.08) + " " + pt(w * 0.38, h * 0.085)
     }
 
+    // Bright refraction along the upper-left curve, like the white rim in a
+    // photographed water bead.
+    function topRim() {
+      var w = Math.max(1, drop.width)
+      var h = Math.max(1, drop.height)
+
+      function pt(x, y) {
+        return drop.n(x) + " " + drop.n(y)
+      }
+
+      return "M " + pt(w * 0.064, h * 0.55)
+        + " C " + pt(w * 0.06, h * 0.28) + " " + pt(w * 0.17, h * 0.095) + " " + pt(w * 0.31, h * 0.072)
+        + " C " + pt(w * 0.385, h * 0.064) + " " + pt(w * 0.45, h * 0.115) + " " + pt(w * 0.50, h * 0.19)
+    }
+
     function glint() {
       var w = Math.max(1, drop.width)
       var h = Math.max(1, drop.height)
@@ -503,10 +521,11 @@ BarWidget {
         return drop.n(x) + " " + drop.n(y)
       }
 
-      return "M " + pt(w * 0.105, h * 0.33)
-        + " C " + pt(w * 0.145, h * 0.165) + " " + pt(w * 0.24, h * 0.095) + " " + pt(w * 0.37, h * 0.088)
+      return "M " + pt(w * 0.08, h * 0.40)
+        + " C " + pt(w * 0.105, h * 0.185) + " " + pt(w * 0.21, h * 0.078) + " " + pt(w * 0.33, h * 0.068)
     }
 
+    // Light concentrated along the belly and up around the tail.
     function caustic() {
       var w = Math.max(1, drop.width)
       var h = Math.max(1, drop.height)
@@ -515,8 +534,35 @@ BarWidget {
         return drop.n(x) + " " + drop.n(y)
       }
 
-      return "M " + pt(w * 0.19, h * 0.80)
-        + " C " + pt(w * 0.33, h * 0.895) + " " + pt(w * 0.53, h * 0.895) + " " + pt(w * 0.69, h * 0.78)
+      return "M " + pt(w * 0.10, h * 0.62)
+        + " C " + pt(w * 0.13, h * 0.83) + " " + pt(w * 0.25, h * 0.955) + " " + pt(w * 0.40, h * 0.955)
+        + " C " + pt(w * 0.53, h * 0.955) + " " + pt(w * 0.64, h * 0.90) + " " + pt(w * 0.72, h * 0.81)
+    }
+
+    function tailRim() {
+      var w = Math.max(1, drop.width)
+      var h = Math.max(1, drop.height)
+
+      function pt(x, y) {
+        return drop.n(x) + " " + drop.n(y)
+      }
+
+      return "M " + pt(w * 0.93, h * 0.34)
+        + " C " + pt(w * 0.985, h * 0.44) + " " + pt(w * 0.985, h * 0.56) + " " + pt(w * 0.93, h * 0.67)
+    }
+
+    // Deep-blue thickness tucked into the lower curve of the drop.
+    function innerShade() {
+      var w = Math.max(1, drop.width)
+      var h = Math.max(1, drop.height)
+
+      function pt(x, y) {
+        return drop.n(x) + " " + drop.n(y)
+      }
+
+      return "M " + pt(w * 0.075, h * 0.55)
+        + " C " + pt(w * 0.09, h * 0.76) + " " + pt(w * 0.20, h * 0.895) + " " + pt(w * 0.36, h * 0.90)
+        + " C " + pt(w * 0.49, h * 0.903) + " " + pt(w * 0.60, h * 0.86) + " " + pt(w * 0.69, h * 0.78)
     }
 
     opacity: root.opened ? 1.0 : (button.tooltipHovered ? 1.0 : 0.94)
@@ -525,7 +571,7 @@ BarWidget {
       NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic }
     }
 
-    // Soft contact shadow makes the drop sit on top of the glass.
+    // Soft contact shadow lifts the bead off the glass, weighted down-right.
     Shape {
       anchors.fill: parent
       preferredRendererType: Shape.CurveRenderer
@@ -534,19 +580,19 @@ BarWidget {
       layer.smooth: true
       layer.effect: MultiEffect {
         blurEnabled: true
-        blur: 0.62
-        blurMax: 12
+        blur: 0.72
+        blurMax: 14
       }
 
       ShapePath {
-        fillColor: Util.alpha("#020b12", 0.40)
+        fillColor: Util.alpha("#02101a", 0.54)
         strokeWidth: 0
-        PathSvg { path: drop.outline(1.15) }
+        PathSvg { path: drop.outline(1.5) }
       }
     }
 
-    // Translucent body: light gathers at the top, cools through the middle
-    // and settles into a darker, slightly thicker lower rim.
+    // Bright, clear glass body: light enters at the top, turns cool blue
+    // through the middle and deepens into a slate-blue lower rim.
     Shape {
       anchors.fill: parent
       preferredRendererType: Shape.CurveRenderer
@@ -555,7 +601,7 @@ BarWidget {
       layer.smooth: true
       layer.effect: MultiEffect {
         blurEnabled: true
-        blur: 0.2
+        blur: 0.16
         blurMax: 6
       }
 
@@ -567,18 +613,19 @@ BarWidget {
           x2: 0
           y2: drop.height
 
-          GradientStop { position: 0.0; color: Util.alpha("#f2fcff", 0.32) }
-          GradientStop { position: 0.20; color: Util.alpha(root.accent, 0.24) }
-          GradientStop { position: 0.56; color: Util.alpha(root.accent, 0.11) }
-          GradientStop { position: 0.83; color: Util.alpha("#6fb8e3", 0.16) }
-          GradientStop { position: 1.0; color: Util.alpha("#07151e", 0.29) }
+          GradientStop { position: 0.0; color: Util.alpha("#f4fcff", 0.49) }
+          GradientStop { position: 0.16; color: Util.alpha("#b4e4f6", 0.35) }
+          GradientStop { position: 0.42; color: Util.alpha(root.accent, 0.14) }
+          GradientStop { position: 0.64; color: Util.alpha("#6fb8e3", 0.13) }
+          GradientStop { position: 0.84; color: Util.alpha("#3f7ca6", 0.27) }
+          GradientStop { position: 0.95; color: Util.alpha("#1a4968", 0.45) }
+          GradientStop { position: 1.0; color: Util.alpha("#0c2438", 0.54) }
         }
         PathSvg { path: drop.outline(0) }
       }
     }
 
-    // Diffuse internal light: a broad sheen inside the upper-left curve and
-    // a cool caustic along the belly. Blurred so no edge reads as a line.
+    // Deep-blue thickness gathered inside the lower curve.
     Shape {
       anchors.fill: parent
       preferredRendererType: Shape.CurveRenderer
@@ -587,28 +634,51 @@ BarWidget {
       layer.smooth: true
       layer.effect: MultiEffect {
         blurEnabled: true
-        blur: 0.48
+        blur: 0.36
         blurMax: 8
       }
 
       ShapePath {
         fillColor: "transparent"
-        strokeColor: Util.alpha("#eaf8ff", 0.30)
-        strokeWidth: 2.6
+        strokeColor: Util.alpha("#123650", 0.46)
+        strokeWidth: 2.8
         capStyle: ShapePath.RoundCap
-        PathSvg { path: drop.sheen() }
+        PathSvg { path: drop.innerShade() }
+      }
+    }
+
+    // Diffuse reflections: a broad bloom behind the top rim and belly light.
+    Shape {
+      anchors.fill: parent
+      preferredRendererType: Shape.CurveRenderer
+      antialiasing: true
+      layer.enabled: true
+      layer.smooth: true
+      layer.effect: MultiEffect {
+        blurEnabled: true
+        blur: 0.55
+        blurMax: 12
       }
 
       ShapePath {
         fillColor: "transparent"
-        strokeColor: Util.alpha("#b4e4f6", 0.54)
-        strokeWidth: 2.2
+        strokeColor: Util.alpha("#ffffff", 0.32)
+        strokeWidth: 5.0
+        capStyle: ShapePath.RoundCap
+        PathSvg { path: drop.topRim() }
+      }
+
+      ShapePath {
+        fillColor: "transparent"
+        strokeColor: Util.alpha("#b4e4f6", 0.40)
+        strokeWidth: 4.6
         capStyle: ShapePath.RoundCap
         PathSvg { path: drop.caustic() }
       }
     }
 
-    // Liquid specular highlights: the brightest reflection of the room.
+    // Crisp liquid reflections: white rim, hot glint core, bright belly
+    // caustic and a short gleam wrapping the tail.
     Shape {
       anchors.fill: parent
       preferredRendererType: Shape.CurveRenderer
@@ -623,32 +693,70 @@ BarWidget {
 
       ShapePath {
         fillColor: "transparent"
-        strokeColor: Util.alpha(drop.glintColor, 0.58)
-        strokeWidth: 1.3
+        strokeColor: Util.alpha("#ffffff", 0.88)
+        strokeWidth: 2.1
+        capStyle: ShapePath.RoundCap
+        PathSvg { path: drop.topRim() }
+      }
+
+      ShapePath {
+        fillColor: "transparent"
+        strokeColor: Util.alpha("#ffffff", 0.95)
+        strokeWidth: 1.6
         capStyle: ShapePath.RoundCap
         PathSvg { path: drop.glint() }
+      }
+
+      ShapePath {
+        fillColor: "transparent"
+        strokeColor: Util.alpha("#f0fbff", 0.82)
+        strokeWidth: 1.8
+        capStyle: ShapePath.RoundCap
+        PathSvg { path: drop.caustic() }
+      }
+
+      ShapePath {
+        fillColor: "transparent"
+        strokeColor: Util.alpha("#eaf8ff", 0.62)
+        strokeWidth: 1.45
+        capStyle: ShapePath.RoundCap
+        PathSvg { path: drop.tailRim() }
+      }
+    }
+
+    // Glossy specular blobs: the room reflected on the rounded water skin.
+    Rectangle {
+      x: drop.width * 0.435
+      y: drop.height * 0.102
+      width: 11.5
+      height: 3.2
+      radius: height / 2
+      rotation: 9
+      color: Util.alpha("#ffffff", 0.68)
+      antialiasing: true
+      layer.enabled: true
+      layer.effect: MultiEffect {
+        blurEnabled: true
+        blur: 0.16
+        blurMax: 4
       }
     }
 
     Rectangle {
-      x: drop.width * 0.56
-      y: drop.height * 0.13
-      width: 8.5
-      height: 2.2
-      radius: height / 2
-      rotation: -4
-      color: Util.alpha(drop.glintColor, 0.40)
-      antialiasing: true
-    }
-
-    Rectangle {
-      x: drop.width * 0.075
-      y: drop.height * 0.49
-      width: 2.6
-      height: 2.2
+      x: drop.width * 0.055
+      y: drop.height * 0.37
+      width: 3.4
+      height: 5.2
       radius: width / 2
-      color: Util.alpha(drop.glintColor, 0.30)
+      rotation: -28
+      color: Util.alpha("#ffffff", 0.62)
       antialiasing: true
+      layer.enabled: true
+      layer.effect: MultiEffect {
+        blurEnabled: true
+        blur: 0.14
+        blurMax: 4
+      }
     }
   }
 
@@ -666,7 +774,7 @@ BarWidget {
     labelVisible: false
     hasVisualContent: true
     fixedWidth: root.vertical ? -1 : root.fixedWidgetWidth
-    fixedHeight: root.vertical ? verticalContent.implicitHeight + Style.space(10) : -1
+    fixedHeight: root.vertical ? verticalContent.implicitHeight + Style.space(10) : Style.space(30)
     tooltipText: root.tooltipText()
 
     onPressed: function(mouseButton) {
@@ -674,37 +782,39 @@ BarWidget {
     }
   }
 
-  Row {
-    id: contentRow
+  // The droplet acts as a convex water lens for the labels inside it: the
+  // whole label row is rendered into an offscreen layer and bent through the
+  // lens shader, magnified slightly while staying crisp.
+  Item {
+    id: lensLayer
     visible: !root.vertical
-    anchors.centerIn: parent
-    spacing: Style.space(5)
-    // A soft shadow under the labels lifts them off the glass, as though
-    // they were floating just beneath the surface of the droplet.
+    anchors.fill: parent
     layer.enabled: !root.vertical
     layer.smooth: true
-    layer.effect: MultiEffect {
-      shadowEnabled: true
-      shadowColor: "#02101a"
-      shadowBlur: 0.55
-      shadowOpacity: 0.62
-      shadowHorizontalOffset: 0
-      shadowVerticalOffset: 1.1
-      blurMax: 8
+    layer.effect: ShaderEffect {
+      property real magnification: 1.09
+      property real refraction: 0.07
+      fragmentShader: "lens.frag.qsb"
     }
 
-    RateReadout {
-      arrow: "↓"
-      rate: root.rxRate
-      tint: root.rxColor
-      anchors.verticalCenter: parent.verticalCenter
-    }
+    Row {
+      id: contentRow
+      anchors.centerIn: parent
+      spacing: Style.space(5)
 
-    RateReadout {
-      arrow: "↑"
-      rate: root.txRate
-      tint: root.txColor
-      anchors.verticalCenter: parent.verticalCenter
+      RateReadout {
+        arrow: "↓"
+        rate: root.rxRate
+        tint: root.rxColor
+        anchors.verticalCenter: parent.verticalCenter
+      }
+
+      RateReadout {
+        arrow: "↑"
+        rate: root.txRate
+        tint: root.txColor
+        anchors.verticalCenter: parent.verticalCenter
+      }
     }
   }
 
