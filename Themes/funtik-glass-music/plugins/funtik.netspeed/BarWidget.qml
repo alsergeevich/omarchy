@@ -13,6 +13,7 @@ BarWidget {
   moduleName: "funtik.netspeed"
 
   property bool opened: false
+  property bool dropEffect: true
   property string selectedInterface: ""
   property string activeIface: ""
   property string routeIface: ""
@@ -69,6 +70,8 @@ BarWidget {
   function syncFromSettings() {
     var value = root.setting("interface", "")
     root.selectedInterface = value === undefined || value === null ? "" : String(value)
+    var dropValue = root.setting("dropEffect", true)
+    root.dropEffect = !(dropValue === false || dropValue === "false" || dropValue === 0 || dropValue === "0")
   }
 
   function open() {
@@ -86,7 +89,7 @@ BarWidget {
   function tooltipText() {
     var name = root.activeIface !== "" ? root.activeIface : "нет интерфейса"
     return name + "  ·  ↓ " + Model.formatRateText(root.rxRate) + "  ↑ " + Model.formatRateText(root.txRate)
-      + "  ·  ЛКМ — интерфейс, ПКМ — сменить"
+      + "  ·  ЛКМ — меню, ПКМ — сменить"
   }
 
   function readFile(file) {
@@ -223,22 +226,33 @@ BarWidget {
     if (!addrProc.running) addrProc.running = true
   }
 
+  function saveSetting(key, value) {
+    var entry = { id: root.moduleName || "funtik.netspeed" }
+    if (root.settings) {
+      for (var k in root.settings) {
+        if (k !== "id" && k !== key) entry[k] = root.settings[k]
+      }
+    }
+    entry[key] = value
+
+    if (root.bar && root.bar.shell && typeof root.bar.shell.updateEntryInline === "function")
+      root.bar.shell.updateEntryInline(root.moduleName, entry)
+  }
+
   function selectInterface(name) {
     var value = String(name || "")
     root.opened = false
     if (value === root.selectedInterface) return
 
     root.selectedInterface = value
-    var entry = { id: root.moduleName || "funtik.netspeed" }
-    if (root.settings) {
-      for (var key in root.settings) {
-        if (key !== "id" && key !== "interface") entry[key] = root.settings[key]
-      }
-    }
-    entry["interface"] = value
+    root.saveSetting("interface", value)
+  }
 
-    if (root.bar && root.bar.shell && typeof root.bar.shell.updateEntryInline === "function")
-      root.bar.shell.updateEntryInline(root.moduleName, entry)
+  function setDropEffect(enabled) {
+    var value = !!enabled
+    if (value === root.dropEffect) return
+    root.dropEffect = value
+    root.saveSetting("dropEffect", value)
   }
 
   function cycleInterface() {
@@ -722,7 +736,7 @@ BarWidget {
 
   DropletBackdrop {
     id: widgetBackground
-    visible: !root.vertical
+    visible: !root.vertical && root.dropEffect
     anchors.fill: parent
   }
 
@@ -747,9 +761,9 @@ BarWidget {
   // lens shader, magnified slightly while staying crisp.
   Item {
     id: lensLayer
-    visible: !root.vertical
+    visible: !root.vertical && root.dropEffect
     anchors.fill: parent
-    layer.enabled: !root.vertical
+    layer.enabled: !root.vertical && root.dropEffect
     layer.smooth: true
     layer.effect: ShaderEffect {
       property real magnification: 1.09
@@ -775,6 +789,28 @@ BarWidget {
         tint: root.txColor
         anchors.verticalCenter: parent.verticalCenter
       }
+    }
+  }
+
+  // No droplet: plain coloured readouts, like the other bar icons.
+  Row {
+    id: plainContentRow
+    visible: !root.vertical && !root.dropEffect
+    anchors.centerIn: parent
+    spacing: Style.space(5)
+
+    RateReadout {
+      arrow: "↓"
+      rate: root.rxRate
+      tint: root.rxColor
+      anchors.verticalCenter: parent.verticalCenter
+    }
+
+    RateReadout {
+      arrow: "↑"
+      rate: root.txRate
+      tint: root.txColor
+      anchors.verticalCenter: parent.verticalCenter
     }
   }
 
@@ -971,10 +1007,94 @@ BarWidget {
         }
       }
 
+      PanelSeparator {
+        foreground: root.foreground
+      }
+
+      Text {
+        textFormat: Text.PlainText
+        text: "ОФОРМЛЕНИЕ"
+        color: root.dim
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        font.bold: true
+        font.letterSpacing: 1.2
+      }
+
+      BorderSurface {
+        id: dropToggleRow
+        readonly property bool selected: root.dropEffect
+        width: parent.width
+        height: dropToggleInner.implicitHeight + Style.space(10)
+        radius: Style.spacing.labelGap
+        color: selected
+          ? Style.selectedFillFor(root.foreground, root.accent)
+          : (dropToggleMouse.containsMouse ? Style.hoverFillFor(root.foreground, root.accent) : "transparent")
+        borderSpec: selected ? Border.controlSpec("normal", root.foreground, root.accent) : Border.none()
+
+        Row {
+          id: dropToggleInner
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          anchors.leftMargin: Style.space(10)
+          anchors.rightMargin: Style.space(10)
+          spacing: Style.space(8)
+
+          Text {
+            width: Style.space(14)
+            horizontalAlignment: Text.AlignHCenter
+            anchors.verticalCenter: parent.verticalCenter
+            textFormat: Text.PlainText
+            text: dropToggleRow.selected ? "✓" : ""
+            color: dropToggleRow.selected ? root.accent : root.foreground
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.body
+            font.bold: true
+          }
+
+          Column {
+            width: parent.width - Style.space(14) - parent.spacing
+            spacing: Style.space(1)
+            anchors.verticalCenter: parent.verticalCenter
+
+            Text {
+              textFormat: Text.PlainText
+              text: "Эффект капли"
+              color: root.foreground
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.bodySmall
+              font.bold: true
+            }
+
+            Text {
+              width: parent.width
+              textFormat: Text.PlainText
+              text: dropToggleRow.selected
+                ? "Стеклянный фон и линза для текста. Нажмите, чтобы выключить."
+                : "Выключено: виджет без фона, как обычная иконка панели."
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.caption
+              wrapMode: Text.WordWrap
+              lineHeight: 1.15
+            }
+          }
+        }
+
+        MouseArea {
+          id: dropToggleMouse
+          anchors.fill: parent
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onClicked: root.setDropEffect(!root.dropEffect)
+        }
+      }
+
       Text {
         width: parent.width
         textFormat: Text.PlainText
-        text: "Выбор интерфейса сохраняется в настройках виджета. ПКМ по виджету переключает его без открытия меню."
+        text: "Выбор интерфейса и оформления сохраняется в настройках виджета. ПКМ по виджету переключает интерфейс без открытия меню."
         color: root.dim
         font.family: root.fontFamily
         font.pixelSize: Style.font.caption

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "funtik.netspeed",
   "name": "Network Speed",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "funtik",
   "license": "MIT",
   "description": "Bar widget with incoming and outgoing network speed for the selected network interface",
@@ -14,12 +14,13 @@
   },
   "barWidget": {
     "displayName": "Network Speed",
-    "description": "Incoming and outgoing speed of a network interface; click to choose the interface, right-click to cycle",
+    "description": "Incoming and outgoing speed of a network interface; click to choose the interface and toggle the droplet effect, right-click to cycle",
     "category": "System",
     "allowMultiple": false,
     "defaultSection": "right",
     "defaults": {
-      "interface": ""
+      "interface": "",
+      "dropEffect": true
     },
     "schema": [
       {
@@ -28,6 +29,13 @@
         "label": "Сетевой интерфейс",
         "description": "Имя интерфейса (например, wlo1). Пусто — автоматически по маршруту по умолчанию.",
         "defaultValue": ""
+      },
+      {
+        "key": "dropEffect",
+        "type": "boolean",
+        "label": "Эффект капли",
+        "description": "Стеклянная капля с линзой для текста. Выключено — виджет без фона, как обычная иконка панели.",
+        "defaultValue": true
       }
     ]
   }
