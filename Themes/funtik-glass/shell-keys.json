@@ -91,6 +91,9 @@
           "id": "funtik.network"
         },
         {
+          "id": "funtik.netspeed"
+        },
+        {
           "id": "funtik.monitor"
         },
         {

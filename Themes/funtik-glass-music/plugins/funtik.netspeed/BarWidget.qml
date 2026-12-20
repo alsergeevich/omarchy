@@ -1,0 +1,675 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.Commons
+import qs.Commons as Commons
+import qs.Ui
+import "Model.js" as Model
+
+BarWidget {
+  id: root
+  moduleName: "funtik.netspeed"
+
+  property bool opened: false
+  property string selectedInterface: ""
+  property string activeIface: ""
+  property string routeIface: ""
+  property string routeIface6: ""
+  property var devStats: ({})
+  property var links: []
+  property var addrs: ({})
+  property var interfaceOptions: []
+
+  property real rxRate: 0
+  property real txRate: 0
+  property double prevTime: 0
+  property var prevSample: null
+
+  readonly property string fontFamily: root.bar && root.bar.fontFamily ? root.bar.fontFamily : Style.font.family
+  readonly property color foreground: root.bar && root.bar.barForeground !== undefined ? root.bar.barForeground : Commons.Color.foreground
+  readonly property color accent: Commons.Color.accent
+  readonly property color dim: Qt.darker(root.foreground, 1.4)
+  readonly property string activeAddress: root.activeIface !== "" && root.addrs[root.activeIface] ? String(root.addrs[root.activeIface]) : ""
+  readonly property bool configuredMissing: root.selectedInterface !== ""
+    && root.links.length > 0 && !root.links.some(function(link) { return link.name === root.selectedInterface })
+    && !root.devStats[root.selectedInterface]
+
+  FontMetrics {
+    id: arrowMetrics
+    font.family: root.fontFamily
+    font.pixelSize: Style.font.body
+  }
+
+  FontMetrics {
+    id: numberMetrics
+    font.family: root.fontFamily
+    font.pixelSize: Style.font.body
+  }
+
+  readonly property real arrowWidth: Math.ceil(Math.max(arrowMetrics.advanceWidth("↓"), arrowMetrics.advanceWidth("↑")))
+  readonly property real valueWidth: Math.ceil(Math.max(numberMetrics.advanceWidth("00.00"), numberMetrics.advanceWidth("0000"))) + 1
+  readonly property real unitWidth: Math.ceil(Math.max(
+    numberMetrics.advanceWidth("Б/с"),
+    numberMetrics.advanceWidth("КБ/с"),
+    numberMetrics.advanceWidth("МБ/с"),
+    numberMetrics.advanceWidth("ГБ/с"))) + 1
+
+  visible: true
+  implicitWidth: button.implicitWidth
+  implicitHeight: button.implicitHeight
+
+  function syncFromSettings() {
+    var value = root.setting("interface", "")
+    root.selectedInterface = value === undefined || value === null ? "" : String(value)
+  }
+
+  function open() {
+    root.opened = true
+  }
+
+  function close() {
+    root.opened = false
+  }
+
+  function toggle() {
+    root.opened = !root.opened
+  }
+
+  function tooltipText() {
+    var name = root.activeIface !== "" ? root.activeIface : "нет интерфейса"
+    return name + "  ·  ↓ " + Model.formatRateText(root.rxRate) + "  ↑ " + Model.formatRateText(root.txRate)
+      + "  ·  ЛКМ — интерфейс, ПКМ — сменить"
+  }
+
+  function readFile(file) {
+    file.failed = false
+    file.reload()
+    file.waitForJob()
+    return !file.failed
+  }
+
+  function sample() {
+    if (!root.visible && !root.opened) return
+
+    var route4 = ""
+    if (root.readFile(routeFile)) route4 = Model.parseDefaultRoute(routeFile.text())
+    var route6 = ""
+    if (root.readFile(route6File)) route6 = Model.parseDefaultRoute6(route6File.text())
+
+    var stats = {}
+    if (root.readFile(devFile)) stats = Model.parseNetDev(devFile.text())
+    root.devStats = stats
+
+    if (route4 !== root.routeIface || route6 !== root.routeIface6) {
+      root.routeIface = route4
+      root.routeIface6 = route6
+      root.rebuildOptions()
+    }
+
+    var now = Date.now()
+    var iface = Model.resolveInterface(root.selectedInterface, stats, route4, route6)
+    if (iface !== root.activeIface) {
+      root.activeIface = iface
+      root.prevTime = 0
+      root.prevSample = null
+      root.rxRate = 0
+      root.txRate = 0
+    }
+
+    var current = iface !== "" && stats[iface] ? stats[iface] : null
+    if (!current) {
+      root.rxRate = 0
+      root.txRate = 0
+      root.prevTime = 0
+      root.prevSample = null
+      return
+    }
+
+    if (root.prevTime > 0 && root.prevSample) {
+      var seconds = (now - root.prevTime) / 1000
+      if (seconds > 0) {
+        root.rxRate = Model.rate(root.prevSample.rx, current.rx, seconds)
+        root.txRate = Model.rate(root.prevSample.tx, current.tx, seconds)
+      }
+    }
+
+    root.prevSample = current
+    root.prevTime = now
+  }
+
+  function rebuildOptions() {
+    var route = root.routeIface || root.routeIface6 || ""
+    var routeIp = route !== "" && root.addrs[route] ? String(root.addrs[route]) : ""
+    var byName = {}
+    var names = []
+    var seen = {}
+
+    for (var i = 0; i < root.links.length; i++) {
+      var link = root.links[i]
+      if (!link || !link.name || seen[link.name]) continue
+      seen[link.name] = true
+      byName[link.name] = link
+      names.push(link.name)
+    }
+
+    for (var statName in root.devStats) {
+      if (!Object.prototype.hasOwnProperty.call(root.devStats, statName)) continue
+      if (seen[statName]) continue
+      seen[statName] = true
+      names.push(statName)
+    }
+
+    if (root.selectedInterface !== "" && !seen[root.selectedInterface]) {
+      seen[root.selectedInterface] = true
+      names.push(root.selectedInterface)
+    }
+
+    names.sort(function(a, b) {
+      var aDefault = a === route
+      var bDefault = b === route
+      if (aDefault !== bDefault) return aDefault ? -1 : 1
+      var aUp = byName[a] ? byName[a].isUp : true
+      var bUp = byName[b] ? byName[b].isUp : true
+      if (aUp !== bUp) return aUp ? -1 : 1
+      return a.localeCompare(b)
+    })
+
+    var options = [{
+      value: "",
+      name: "Авто",
+      detail: route !== ""
+        ? "Маршрут по умолчанию: " + route + (routeIp !== "" ? " · " + routeIp : "")
+        : "Выбирается автоматически по активному соединению",
+      isDefault: false
+    }]
+
+    for (var j = 0; j < names.length; j++) {
+      var name = names[j]
+      var info = byName[name]
+      var ip = root.addrs[name] ? String(root.addrs[name]) : ""
+      var exists = !!info || !!root.devStats[name]
+      var parts = []
+      if (!exists) {
+        parts.push("интерфейс не найден")
+      } else {
+        if (ip !== "") parts.push(ip)
+        if (info) {
+          parts.push(info.isUp ? (info.state === "UP" ? "подключён" : "активен") : "не активен")
+        } else {
+          parts.push("есть в /proc/net/dev")
+        }
+      }
+      options.push({
+        value: name,
+        name: name,
+        detail: parts.join(" · "),
+        isDefault: name === route
+      })
+    }
+
+    root.interfaceOptions = options
+  }
+
+  function refreshInterfaces() {
+    if (!linkProc.running) linkProc.running = true
+    if (!addrProc.running) addrProc.running = true
+  }
+
+  function selectInterface(name) {
+    var value = String(name || "")
+    root.opened = false
+    if (value === root.selectedInterface) return
+
+    root.selectedInterface = value
+    var entry = { id: root.moduleName || "funtik.netspeed" }
+    if (root.settings) {
+      for (var key in root.settings) {
+        if (key !== "id" && key !== "interface") entry[key] = root.settings[key]
+      }
+    }
+    entry["interface"] = value
+
+    if (root.bar && root.bar.shell && typeof root.bar.shell.updateEntryInline === "function")
+      root.bar.shell.updateEntryInline(root.moduleName, entry)
+  }
+
+  function cycleInterface() {
+    var values = []
+    for (var i = 0; i < root.interfaceOptions.length; i++)
+      values.push(String(root.interfaceOptions[i].value))
+
+    for (var statName in root.devStats) {
+      if (!Object.prototype.hasOwnProperty.call(root.devStats, statName)) continue
+      if (values.indexOf(statName) === -1) values.push(statName)
+    }
+    if (values.length <= 1) {
+      root.refreshInterfaces()
+      return
+    }
+
+    var index = values.indexOf(root.selectedInterface)
+    root.selectInterface(values[(index + 1) % values.length])
+  }
+
+  function handlePress(mouseButton) {
+    if (mouseButton === Qt.RightButton) {
+      root.cycleInterface()
+    } else if (mouseButton === Qt.LeftButton) {
+      root.toggle()
+    }
+  }
+
+  onSettingsChanged: root.syncFromSettings()
+  onOpenedChanged: {
+    if (root.opened) {
+      root.refreshInterfaces()
+      root.rebuildOptions()
+    }
+  }
+  onSelectedInterfaceChanged: {
+    root.rxRate = 0
+    root.txRate = 0
+    root.prevTime = 0
+    root.prevSample = null
+    root.rebuildOptions()
+    root.sample()
+  }
+  Component.onCompleted: {
+    root.syncFromSettings()
+    root.rebuildOptions()
+    root.refreshInterfaces()
+  }
+
+  FileView {
+    id: devFile
+    property bool failed: false
+    path: "/proc/net/dev"
+    blockLoading: true
+    watchChanges: false
+    printErrors: false
+    onLoadFailed: failed = true
+  }
+
+  FileView {
+    id: routeFile
+    property bool failed: false
+    path: "/proc/net/route"
+    blockLoading: true
+    watchChanges: false
+    printErrors: false
+    onLoadFailed: failed = true
+  }
+
+  FileView {
+    id: route6File
+    property bool failed: false
+    path: "/proc/net/ipv6_route"
+    blockLoading: true
+    watchChanges: false
+    printErrors: false
+    onLoadFailed: failed = true
+  }
+
+  Process {
+    id: linkProc
+    command: ["ip", "-o", "link", "show"]
+    stdout: StdioCollector {
+      id: linkOut
+      waitForEnd: true
+      onStreamFinished: {
+        var raw = String(linkOut.text || "")
+        if (raw.trim() !== "") root.links = Model.parseLinks(raw)
+        root.rebuildOptions()
+      }
+    }
+  }
+
+  Process {
+    id: addrProc
+    command: ["ip", "-o", "-4", "addr", "show"]
+    stdout: StdioCollector {
+      id: addrOut
+      waitForEnd: true
+      onStreamFinished: {
+        var raw = String(addrOut.text || "")
+        if (raw.trim() !== "") root.addrs = Model.parseAddrs(raw)
+        root.rebuildOptions()
+      }
+    }
+  }
+
+  Timer {
+    id: pollTimer
+    interval: 1000
+    repeat: true
+    running: root.visible
+    triggeredOnStart: true
+    onTriggered: root.sample()
+  }
+
+  Timer {
+    id: listTimer
+    interval: 4000
+    repeat: true
+    running: root.opened
+    onTriggered: root.refreshInterfaces()
+  }
+
+  component RateReadout: Row {
+    id: readout
+    property string arrow: "↓"
+    property real rate: 0
+    readonly property var formatted: Model.formatRate(rate)
+    spacing: Style.space(3)
+
+    Text {
+      width: root.arrowWidth
+      horizontalAlignment: Text.AlignHCenter
+      anchors.verticalCenter: parent.verticalCenter
+      textFormat: Text.PlainText
+      text: readout.arrow
+      color: root.dim
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.body
+    }
+
+    Text {
+      width: root.valueWidth
+      horizontalAlignment: Text.AlignRight
+      anchors.verticalCenter: parent.verticalCenter
+      textFormat: Text.PlainText
+      text: readout.formatted.value
+      color: root.foreground
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.body
+    }
+
+    Text {
+      width: root.unitWidth
+      horizontalAlignment: Text.AlignLeft
+      anchors.verticalCenter: parent.verticalCenter
+      textFormat: Text.PlainText
+      text: readout.formatted.unit
+      color: root.foreground
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.body
+    }
+  }
+
+  component SpeedCard: BorderSurface {
+    id: card
+    property string arrowText: "↓"
+    property string titleText: "Входящая"
+    property real rate: 0
+    readonly property var formatted: Model.formatRate(rate)
+    height: Style.space(64)
+    radius: Style.spacing.labelGap
+    color: Style.normalFillFor(root.foreground, root.accent)
+    borderSpec: Border.none()
+
+    Column {
+      anchors.centerIn: parent
+      spacing: Style.space(2)
+
+      Text {
+        anchors.horizontalCenter: parent.horizontalCenter
+        textFormat: Text.PlainText
+        text: card.arrowText + " " + card.titleText
+        color: root.dim
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        font.bold: true
+        font.letterSpacing: 0.6
+      }
+
+      Text {
+        anchors.horizontalCenter: parent.horizontalCenter
+        textFormat: Text.PlainText
+        text: card.formatted.value + " " + card.formatted.unit
+        color: root.foreground
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.title
+        font.bold: true
+      }
+    }
+  }
+
+  WidgetButton {
+    id: button
+    anchors.fill: parent
+    bar: root.bar
+    text: ""
+    labelVisible: false
+    hasVisualContent: true
+    fixedWidth: root.vertical ? -1 : contentRow.implicitWidth + Style.spaceReal(8.5) * 2
+    fixedHeight: root.vertical ? verticalContent.implicitHeight + Style.space(10) : -1
+    tooltipText: root.tooltipText()
+
+    onPressed: function(mouseButton) {
+      root.handlePress(mouseButton)
+    }
+  }
+
+  Row {
+    id: contentRow
+    visible: !root.vertical
+    anchors.centerIn: parent
+    spacing: Style.space(8)
+
+    RateReadout {
+      arrow: "↓"
+      rate: root.rxRate
+      anchors.verticalCenter: parent.verticalCenter
+    }
+
+    RateReadout {
+      arrow: "↑"
+      rate: root.txRate
+      anchors.verticalCenter: parent.verticalCenter
+    }
+  }
+
+  Column {
+    id: verticalContent
+    visible: root.vertical
+    anchors.centerIn: parent
+    spacing: Style.space(1)
+
+    Text {
+      anchors.horizontalCenter: parent.horizontalCenter
+      textFormat: Text.PlainText
+      text: "↓" + Model.formatShort(root.rxRate)
+      color: root.foreground
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+    }
+
+    Text {
+      anchors.horizontalCenter: parent.horizontalCenter
+      textFormat: Text.PlainText
+      text: "↑" + Model.formatShort(root.txRate)
+      color: root.foreground
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+    }
+  }
+
+  PopupCard {
+    id: popup
+    anchorItem: button
+    bar: root.bar
+    owner: root
+    open: root.opened
+    contentWidth: popup.fittedContentWidth(Style.space(350))
+    contentHeight: popup.fittedContentHeight(contentColumn.implicitHeight)
+
+    Column {
+      id: contentColumn
+      anchors.fill: parent
+      spacing: Style.space(10)
+
+      PanelHero {
+        width: parent.width
+        title: "Скорость сети"
+        meta: root.activeIface !== ""
+          ? root.activeIface + (root.activeAddress !== "" ? " · " + root.activeAddress : "")
+          : "интерфейс не найден"
+        detail: root.selectedInterface === "" ? "Авто" : "Вручную"
+        foreground: root.foreground
+        fontFamily: root.fontFamily
+        iconComponent: Component {
+          Text {
+            textFormat: Text.PlainText
+            text: "↓↑"
+            color: root.foreground
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.display
+            font.bold: true
+          }
+        }
+      }
+
+      PanelSeparator {
+        foreground: root.foreground
+      }
+
+      Row {
+        width: parent.width
+        spacing: Style.space(8)
+
+        SpeedCard {
+          width: (parent.width - Style.space(8)) / 2
+          arrowText: "↓"
+          titleText: "Входящая"
+          rate: root.rxRate
+        }
+
+        SpeedCard {
+          width: (parent.width - Style.space(8)) / 2
+          arrowText: "↑"
+          titleText: "Исходящая"
+          rate: root.txRate
+        }
+      }
+
+      PanelSeparator {
+        foreground: root.foreground
+      }
+
+      Text {
+        textFormat: Text.PlainText
+        text: "СЕТЕВОЙ ИНТЕРФЕЙС"
+        color: root.dim
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        font.bold: true
+        font.letterSpacing: 1.2
+      }
+
+      Column {
+        id: optionsColumn
+        width: parent.width
+        spacing: Style.space(4)
+
+        Repeater {
+          model: root.interfaceOptions
+
+          delegate: BorderSurface {
+            id: optionRow
+            required property var modelData
+            readonly property bool selected: root.selectedInterface === String(modelData.value)
+
+            width: optionsColumn.width
+            height: optionInner.implicitHeight + Style.space(10)
+            radius: Style.spacing.labelGap
+            color: selected
+              ? Style.selectedFillFor(root.foreground, root.accent)
+              : (optionMouse.containsMouse ? Style.hoverFillFor(root.foreground, root.accent) : "transparent")
+            borderSpec: selected ? Border.controlSpec("normal", root.foreground, root.accent) : Border.none()
+
+            Row {
+              id: optionInner
+              anchors.left: parent.left
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              anchors.leftMargin: Style.space(10)
+              anchors.rightMargin: Style.space(10)
+              spacing: Style.space(8)
+
+              Text {
+                width: Style.space(14)
+                horizontalAlignment: Text.AlignHCenter
+                anchors.verticalCenter: parent.verticalCenter
+                textFormat: Text.PlainText
+                text: optionRow.selected ? "✓" : ""
+                color: optionRow.selected ? root.accent : root.foreground
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.body
+                font.bold: true
+              }
+
+              Column {
+                width: parent.width - Style.space(14) - parent.spacing
+                spacing: Style.space(1)
+                anchors.verticalCenter: parent.verticalCenter
+
+                Row {
+                  spacing: Style.space(6)
+
+                  Text {
+                    textFormat: Text.PlainText
+                    text: optionRow.modelData.name
+                    color: root.foreground
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.bodySmall
+                    font.bold: true
+                  }
+
+                  Text {
+                    visible: optionRow.modelData.isDefault === true
+                    textFormat: Text.PlainText
+                    text: "основной"
+                    color: root.accent
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.caption
+                    font.bold: true
+                    anchors.verticalCenter: parent.verticalCenter
+                  }
+                }
+
+                Text {
+                  width: parent.width
+                  textFormat: Text.PlainText
+                  text: optionRow.modelData.detail
+                  color: root.dim
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.caption
+                  elide: Text.ElideRight
+                }
+              }
+            }
+
+            MouseArea {
+              id: optionMouse
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: root.selectInterface(optionRow.modelData.value)
+            }
+          }
+        }
+      }
+
+      Text {
+        width: parent.width
+        textFormat: Text.PlainText
+        text: "Выбор интерфейса сохраняется в настройках виджета. ПКМ по виджету переключает его без открытия меню."
+        color: root.dim
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        wrapMode: Text.WordWrap
+        lineHeight: 1.15
+      }
+    }
+  }
+}
