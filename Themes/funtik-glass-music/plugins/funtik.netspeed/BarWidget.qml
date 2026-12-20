@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
@@ -437,22 +438,21 @@ BarWidget {
     }
   }
 
-  // A glassy water droplet that hugs the bar: the silhouette bows out above
-  // and below the ends, with a bright rim, top glint and bottom caustic.
+  // A water droplet resting on the glass bar: no outline at all, just a soft
+  // shadow, a translucent glassy body, a diffuse inner sheen and caustic,
+  // plus two liquid specular glints. The rate labels float above it.
   component DropletBackdrop: Item {
     id: drop
 
     readonly property real pad: 0.8
-    readonly property real shadowShift: 0.7
-    readonly property color rimColor: "#d1eef8"
-    readonly property color glintColor: "#f2fcff"
+    readonly property color glintColor: "#f4fcff"
 
     function n(value) {
       return Math.round(value * 100) / 100
     }
 
     // Horizontal water drop: a round, heavy head on the left that swells
-    // below the text, tapering into a smaller rounded tail on the right.
+    // above and below the text, tapering into a smaller rounded tail.
     function outline(dy) {
       var w = Math.max(1, drop.width)
       var h = Math.max(1, drop.height)
@@ -483,6 +483,18 @@ BarWidget {
         + " Z"
     }
 
+    function sheen() {
+      var w = Math.max(1, drop.width)
+      var h = Math.max(1, drop.height)
+
+      function pt(x, y) {
+        return drop.n(x) + " " + drop.n(y)
+      }
+
+      return "M " + pt(w * 0.075, h * 0.40)
+        + " C " + pt(w * 0.09, h * 0.19) + " " + pt(w * 0.21, h * 0.08) + " " + pt(w * 0.38, h * 0.085)
+    }
+
     function glint() {
       var w = Math.max(1, drop.width)
       var h = Math.max(1, drop.height)
@@ -491,8 +503,8 @@ BarWidget {
         return drop.n(x) + " " + drop.n(y)
       }
 
-      return "M " + pt(w * 0.10, h * 0.32)
-        + " C " + pt(w * 0.14, h * 0.16) + " " + pt(w * 0.24, h * 0.095) + " " + pt(w * 0.37, h * 0.09)
+      return "M " + pt(w * 0.105, h * 0.33)
+        + " C " + pt(w * 0.145, h * 0.165) + " " + pt(w * 0.24, h * 0.095) + " " + pt(w * 0.37, h * 0.088)
     }
 
     function caustic() {
@@ -503,70 +515,139 @@ BarWidget {
         return drop.n(x) + " " + drop.n(y)
       }
 
-      return "M " + pt(w * 0.20, h * 0.81)
-        + " C " + pt(w * 0.34, h * 0.90) + " " + pt(w * 0.54, h * 0.90) + " " + pt(w * 0.69, h * 0.79)
+      return "M " + pt(w * 0.19, h * 0.80)
+        + " C " + pt(w * 0.33, h * 0.895) + " " + pt(w * 0.53, h * 0.895) + " " + pt(w * 0.69, h * 0.78)
     }
 
-    opacity: root.opened ? 1.0 : (button.tooltipHovered ? 1.0 : 0.9)
+    opacity: root.opened ? 1.0 : (button.tooltipHovered ? 1.0 : 0.94)
 
     Behavior on opacity {
       NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic }
     }
 
+    // Soft contact shadow makes the drop sit on top of the glass.
     Shape {
       anchors.fill: parent
       preferredRendererType: Shape.CurveRenderer
       antialiasing: true
-
-      ShapePath {
-        fillColor: Util.alpha("#02070a", 0.32)
-        strokeWidth: 0
-        PathSvg { path: drop.outline(drop.shadowShift) }
+      layer.enabled: true
+      layer.smooth: true
+      layer.effect: MultiEffect {
+        blurEnabled: true
+        blur: 0.62
+        blurMax: 12
       }
 
       ShapePath {
-        strokeWidth: 1
-        strokeColor: Util.alpha(drop.rimColor, 0.58)
+        fillColor: Util.alpha("#020b12", 0.40)
+        strokeWidth: 0
+        PathSvg { path: drop.outline(1.15) }
+      }
+    }
+
+    // Translucent body: light gathers at the top, cools through the middle
+    // and settles into a darker, slightly thicker lower rim.
+    Shape {
+      anchors.fill: parent
+      preferredRendererType: Shape.CurveRenderer
+      antialiasing: true
+      layer.enabled: true
+      layer.smooth: true
+      layer.effect: MultiEffect {
+        blurEnabled: true
+        blur: 0.2
+        blurMax: 6
+      }
+
+      ShapePath {
+        strokeWidth: 0
         fillGradient: LinearGradient {
           x1: 0
           y1: 0
           x2: 0
           y2: drop.height
 
-          GradientStop { position: 0.0; color: Util.alpha("#eaf8ff", 0.36) }
-          GradientStop { position: 0.24; color: Util.alpha(root.accent, 0.26) }
-          GradientStop { position: 0.60; color: Util.alpha(root.accent, 0.16) }
-          GradientStop { position: 0.86; color: Util.alpha("#4d86b0", 0.24) }
-          GradientStop { position: 1.0; color: Util.alpha("#1b2d40", 0.42) }
+          GradientStop { position: 0.0; color: Util.alpha("#f2fcff", 0.32) }
+          GradientStop { position: 0.20; color: Util.alpha(root.accent, 0.24) }
+          GradientStop { position: 0.56; color: Util.alpha(root.accent, 0.11) }
+          GradientStop { position: 0.83; color: Util.alpha("#6fb8e3", 0.16) }
+          GradientStop { position: 1.0; color: Util.alpha("#07151e", 0.29) }
         }
         PathSvg { path: drop.outline(0) }
       }
+    }
 
-      ShapePath {
-        fillColor: "transparent"
-        strokeColor: Util.alpha(drop.glintColor, 0.7)
-        strokeWidth: 1.35
-        capStyle: ShapePath.RoundCap
-        PathSvg { path: drop.glint() }
+    // Diffuse internal light: a broad sheen inside the upper-left curve and
+    // a cool caustic along the belly. Blurred so no edge reads as a line.
+    Shape {
+      anchors.fill: parent
+      preferredRendererType: Shape.CurveRenderer
+      antialiasing: true
+      layer.enabled: true
+      layer.smooth: true
+      layer.effect: MultiEffect {
+        blurEnabled: true
+        blur: 0.48
+        blurMax: 8
       }
 
       ShapePath {
         fillColor: "transparent"
-        strokeColor: Util.alpha(root.accent, 0.55)
-        strokeWidth: 1.1
+        strokeColor: Util.alpha("#eaf8ff", 0.30)
+        strokeWidth: 2.6
+        capStyle: ShapePath.RoundCap
+        PathSvg { path: drop.sheen() }
+      }
+
+      ShapePath {
+        fillColor: "transparent"
+        strokeColor: Util.alpha("#b4e4f6", 0.54)
+        strokeWidth: 2.2
         capStyle: ShapePath.RoundCap
         PathSvg { path: drop.caustic() }
       }
     }
 
+    // Liquid specular highlights: the brightest reflection of the room.
+    Shape {
+      anchors.fill: parent
+      preferredRendererType: Shape.CurveRenderer
+      antialiasing: true
+      layer.enabled: true
+      layer.smooth: true
+      layer.effect: MultiEffect {
+        blurEnabled: true
+        blur: 0.12
+        blurMax: 4
+      }
+
+      ShapePath {
+        fillColor: "transparent"
+        strokeColor: Util.alpha(drop.glintColor, 0.58)
+        strokeWidth: 1.3
+        capStyle: ShapePath.RoundCap
+        PathSvg { path: drop.glint() }
+      }
+    }
+
     Rectangle {
-      x: drop.width * 0.565
-      y: drop.height * 0.135
-      width: 9
+      x: drop.width * 0.56
+      y: drop.height * 0.13
+      width: 8.5
       height: 2.2
       radius: height / 2
       rotation: -4
-      color: Util.alpha(drop.glintColor, 0.5)
+      color: Util.alpha(drop.glintColor, 0.40)
+      antialiasing: true
+    }
+
+    Rectangle {
+      x: drop.width * 0.075
+      y: drop.height * 0.49
+      width: 2.6
+      height: 2.2
+      radius: width / 2
+      color: Util.alpha(drop.glintColor, 0.30)
       antialiasing: true
     }
   }
@@ -598,6 +679,19 @@ BarWidget {
     visible: !root.vertical
     anchors.centerIn: parent
     spacing: Style.space(5)
+    // A soft shadow under the labels lifts them off the glass, as though
+    // they were floating just beneath the surface of the droplet.
+    layer.enabled: !root.vertical
+    layer.smooth: true
+    layer.effect: MultiEffect {
+      shadowEnabled: true
+      shadowColor: "#02101a"
+      shadowBlur: 0.55
+      shadowOpacity: 0.62
+      shadowHorizontalOffset: 0
+      shadowVerticalOffset: 1.1
+      blurMax: 8
+    }
 
     RateReadout {
       arrow: "↓"
