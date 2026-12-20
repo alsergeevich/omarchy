@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import qs.Commons
@@ -46,19 +47,19 @@ BarWidget {
     readoutMetrics.advanceWidth("↓"),
     readoutMetrics.advanceWidth("↑")))
   readonly property real maxRateWidth: Math.ceil(
-    readoutMetrics.advanceWidth("1023")
+    readoutMetrics.advanceWidth("999")
     + Math.max(
       readoutMetrics.advanceWidth("Б/с"),
       readoutMetrics.advanceWidth("КБ/с"),
       readoutMetrics.advanceWidth("МБ/с"),
       readoutMetrics.advanceWidth("ГБ/с")))
-  // Keep the slot wide enough for the longest normal readout ("1023 КБ/с")
-  // so neighbouring bar icons hold still while the numbers change.
+  // Keep the slot wide enough for the longest readout ("999 КБ/с") so
+  // neighbouring bar icons hold still while the numbers change.
   readonly property real fixedWidgetWidth: Math.ceil(
     (maxArrowWidth + maxRateWidth) * 2
     + Style.space(2) * 4
-    + Style.space(6)
-    + Style.spaceReal(8.5) * 2) + Style.space(2)
+    + Style.space(5)
+    + Style.spaceReal(5.5) * 2) + Style.space(1)
 
   visible: true
   implicitWidth: button.implicitWidth
@@ -436,20 +437,144 @@ BarWidget {
     }
   }
 
-  BorderSurface {
-    id: widgetBackground
-    anchors.fill: parent
-    anchors.topMargin: Style.space(1)
-    anchors.bottomMargin: Style.space(1)
-    radius: Style.spacing.labelGap
-    color: root.opened
-      ? Util.alpha(root.foreground, 0.13)
-      : (button.tooltipHovered ? Util.alpha(root.foreground, 0.1) : Util.alpha(root.foreground, 0.065))
-    borderSpec: Border.none()
+  // A glassy water droplet that hugs the bar: the silhouette bows out above
+  // and below the ends, with a bright rim, top glint and bottom caustic.
+  component DropletBackdrop: Item {
+    id: drop
 
-    Behavior on color {
-      ColorAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic }
+    readonly property real pad: 0.8
+    readonly property real shadowShift: 0.7
+    readonly property color rimColor: "#d1eef8"
+    readonly property color glintColor: "#f2fcff"
+
+    function n(value) {
+      return Math.round(value * 100) / 100
     }
+
+    // Horizontal water drop: a round, heavy head on the left that swells
+    // below the text, tapering into a smaller rounded tail on the right.
+    function outline(dy) {
+      var w = Math.max(1, drop.width)
+      var h = Math.max(1, drop.height)
+      var p = drop.pad
+      var l = p
+      var r = w - p
+      var cy = h / 2
+      var ty = p + dy
+      var by = h - p + dy
+      var tx = w * 0.30
+      var bx = w * 0.36
+      var tailR = h * 0.27
+      var tailCy = cy + 0.3 + dy
+      var tailX = r - tailR
+      var k = 0.5523
+
+      function pt(x, y) {
+        return drop.n(x) + " " + drop.n(y)
+      }
+
+      return "M " + pt(l, cy)
+        + " C " + pt(l, cy - h * 0.30) + " " + pt(w * 0.12, ty) + " " + pt(tx, ty)
+        + " C " + pt(w * 0.58, ty) + " " + pt(tailX - tailR * 1.2, tailCy - tailR) + " " + pt(tailX, tailCy - tailR)
+        + " C " + pt(tailX + tailR * k, tailCy - tailR) + " " + pt(r, tailCy - tailR * k) + " " + pt(r, tailCy)
+        + " C " + pt(r, tailCy + tailR * k) + " " + pt(tailX + tailR * k, tailCy + tailR) + " " + pt(tailX, tailCy + tailR)
+        + " C " + pt(w * 0.63, tailCy + tailR) + " " + pt(w * 0.52, by) + " " + pt(bx, by)
+        + " C " + pt(w * 0.14, by) + " " + pt(l, cy + h * 0.30) + " " + pt(l, cy)
+        + " Z"
+    }
+
+    function glint() {
+      var w = Math.max(1, drop.width)
+      var h = Math.max(1, drop.height)
+
+      function pt(x, y) {
+        return drop.n(x) + " " + drop.n(y)
+      }
+
+      return "M " + pt(w * 0.10, h * 0.32)
+        + " C " + pt(w * 0.14, h * 0.16) + " " + pt(w * 0.24, h * 0.095) + " " + pt(w * 0.37, h * 0.09)
+    }
+
+    function caustic() {
+      var w = Math.max(1, drop.width)
+      var h = Math.max(1, drop.height)
+
+      function pt(x, y) {
+        return drop.n(x) + " " + drop.n(y)
+      }
+
+      return "M " + pt(w * 0.20, h * 0.81)
+        + " C " + pt(w * 0.34, h * 0.90) + " " + pt(w * 0.54, h * 0.90) + " " + pt(w * 0.69, h * 0.79)
+    }
+
+    opacity: root.opened ? 1.0 : (button.tooltipHovered ? 1.0 : 0.9)
+
+    Behavior on opacity {
+      NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic }
+    }
+
+    Shape {
+      anchors.fill: parent
+      preferredRendererType: Shape.CurveRenderer
+      antialiasing: true
+
+      ShapePath {
+        fillColor: Util.alpha("#02070a", 0.32)
+        strokeWidth: 0
+        PathSvg { path: drop.outline(drop.shadowShift) }
+      }
+
+      ShapePath {
+        strokeWidth: 1
+        strokeColor: Util.alpha(drop.rimColor, 0.58)
+        fillGradient: LinearGradient {
+          x1: 0
+          y1: 0
+          x2: 0
+          y2: drop.height
+
+          GradientStop { position: 0.0; color: Util.alpha("#eaf8ff", 0.36) }
+          GradientStop { position: 0.24; color: Util.alpha(root.accent, 0.26) }
+          GradientStop { position: 0.60; color: Util.alpha(root.accent, 0.16) }
+          GradientStop { position: 0.86; color: Util.alpha("#4d86b0", 0.24) }
+          GradientStop { position: 1.0; color: Util.alpha("#1b2d40", 0.42) }
+        }
+        PathSvg { path: drop.outline(0) }
+      }
+
+      ShapePath {
+        fillColor: "transparent"
+        strokeColor: Util.alpha(drop.glintColor, 0.7)
+        strokeWidth: 1.35
+        capStyle: ShapePath.RoundCap
+        PathSvg { path: drop.glint() }
+      }
+
+      ShapePath {
+        fillColor: "transparent"
+        strokeColor: Util.alpha(root.accent, 0.55)
+        strokeWidth: 1.1
+        capStyle: ShapePath.RoundCap
+        PathSvg { path: drop.caustic() }
+      }
+    }
+
+    Rectangle {
+      x: drop.width * 0.565
+      y: drop.height * 0.135
+      width: 9
+      height: 2.2
+      radius: height / 2
+      rotation: -4
+      color: Util.alpha(drop.glintColor, 0.5)
+      antialiasing: true
+    }
+  }
+
+  DropletBackdrop {
+    id: widgetBackground
+    visible: !root.vertical
+    anchors.fill: parent
   }
 
   WidgetButton {
@@ -472,7 +597,7 @@ BarWidget {
     id: contentRow
     visible: !root.vertical
     anchors.centerIn: parent
-    spacing: Style.space(6)
+    spacing: Style.space(5)
 
     RateReadout {
       arrow: "↓"

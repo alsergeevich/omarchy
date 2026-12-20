@@ -129,7 +129,8 @@ function formatRate(bytesPerSec) {
     index++
   }
   var rounded = Math.round(value)
-  if (rounded >= 1024 && index < units.length - 1) {
+  // Keep the label at three digits: 1023 КБ/с reads as 1 МБ/с.
+  if (rounded >= 1000 && index < units.length - 1) {
     rounded = Math.round(rounded / 1024)
     index++
   }
