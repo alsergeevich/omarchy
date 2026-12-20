@@ -492,9 +492,9 @@ BarWidget {
         return drop.n(x) + " " + drop.n(y)
       }
 
-      return "M " + pt(w * 0.065, h * 0.56)
-        + " C " + pt(w * 0.075, h * 0.30) + " " + pt(w * 0.17, h * 0.17) + " " + pt(w * 0.30, h * 0.165)
-        + " C " + pt(w * 0.36, h * 0.155) + " " + pt(w * 0.42, h * 0.19) + " " + pt(w * 0.47, h * 0.25)
+      return "M " + pt(w * 0.075, h * 0.52)
+        + " C " + pt(w * 0.085, h * 0.30) + " " + pt(w * 0.155, h * 0.185) + " " + pt(w * 0.245, h * 0.17)
+        + " C " + pt(w * 0.275, h * 0.166) + " " + pt(w * 0.30, h * 0.174) + " " + pt(w * 0.32, h * 0.195)
     }
 
     // Short bright glint nested inside the broad top reflection.
@@ -506,8 +506,8 @@ BarWidget {
         return drop.n(x) + " " + drop.n(y)
       }
 
-      return "M " + pt(w * 0.095, h * 0.47)
-        + " C " + pt(w * 0.105, h * 0.31) + " " + pt(w * 0.17, h * 0.21) + " " + pt(w * 0.27, h * 0.19)
+      return "M " + pt(w * 0.11, h * 0.43)
+        + " C " + pt(w * 0.12, h * 0.31) + " " + pt(w * 0.16, h * 0.23) + " " + pt(w * 0.225, h * 0.20)
     }
 
     // Gentle bounce light gathered along the belly of the bead.
@@ -582,8 +582,8 @@ BarWidget {
           GradientStop { position: 0.20; color: Util.alpha("#eef8fc", 0.11) }
           GradientStop { position: 0.48; color: Util.alpha("#d4e8f2", 0.035) }
           GradientStop { position: 0.72; color: Util.alpha("#b8d6e4", 0.04) }
-          GradientStop { position: 0.88; color: Util.alpha("#31566a", 0.13) }
-          GradientStop { position: 1.0; color: Util.alpha("#0c2636", 0.27) }
+          GradientStop { position: 0.88; color: Util.alpha("#31566a", 0.09) }
+          GradientStop { position: 1.0; color: Util.alpha("#0c2636", 0.18) }
         }
         PathSvg { path: drop.outline(0) }
       }
@@ -656,36 +656,44 @@ BarWidget {
 
       ShapePath {
         fillColor: "transparent"
-        strokeColor: Util.alpha("#071c29", 0.26)
+        strokeColor: Util.alpha("#071c29", 0.19)
         strokeWidth: 2.0
         capStyle: ShapePath.RoundCap
         PathSvg { path: drop.tailShade() }
       }
     }
 
-    // Thin dark contour that gives the clear bead its shape.
+    // Soft dark contour that gives the clear bead its shape without a hard
+    // black edge against the bar.
     Shape {
       anchors.fill: parent
       preferredRendererType: Shape.CurveRenderer
       antialiasing: true
+      layer.enabled: true
+      layer.smooth: true
+      layer.effect: MultiEffect {
+        blurEnabled: true
+        blur: 0.28
+        blurMax: 4
+      }
 
       ShapePath {
         fillColor: "transparent"
-        strokeColor: Util.alpha("#071822", 0.66)
-        strokeWidth: 1.2
+        strokeColor: Util.alpha("#0d2531", 0.42)
+        strokeWidth: 1.05
         PathSvg { path: drop.outline(0) }
       }
     }
 
     // Two tiny specular dots on the lit flank, like in the reference beads.
     Rectangle {
-      x: drop.width * 0.155
-      y: drop.height * 0.285
-      width: 5.4
-      height: 2.0
+      x: drop.width * 0.145
+      y: drop.height * 0.30
+      width: 4.2
+      height: 1.7
       radius: height / 2
       rotation: -18
-      color: Util.alpha("#ffffff", 0.54)
+      color: Util.alpha("#ffffff", 0.50)
       antialiasing: true
       layer.enabled: true
       layer.effect: MultiEffect {
