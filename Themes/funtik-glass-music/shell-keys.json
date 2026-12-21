@@ -133,10 +133,18 @@
     },
     {
       "id": "funtik.notifications"
+    },
+    {
+      "id": "funtik.background"
+    },
+    {
+      "id": "funtik.image-picker"
     }
   ],
   "disabledPlugins": [
     "omarchy.dock",
-    "omarchy.notifications"
+    "omarchy.notifications",
+    "omarchy.background",
+    "omarchy.image-picker"
   ]
 }

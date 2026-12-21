@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "funtik.image-picker",
+  "name": "Funtik Image picker",
+  "version": "1.0.0",
+  "author": "funtik",
+  "description": "Image-grid selector overlay with per-workspace wallpaper scope",
+  "kinds": [
+    "overlay"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "overlay": "ImagePicker.qml"
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.image-picker"
+  }
+}

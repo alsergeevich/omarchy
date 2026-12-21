@@ -89,10 +89,23 @@ cp -r plugins/funtik.* ~/.config/omarchy/plugins/
 (раздел целиком не заменяйте — там ваши виджеты от superwhisper и т.п.):
 - `bar.id` = `funtik.musicbar`, `bar.background` = `glassy`, layout с id `funtik.*`;
 - `dock`: position bottom, visibility always, background glassy, pinned по вкусу;
-- `plugins`: добавить `funtik.dock`, `funtik.notifications`;
-- `disabledPlugins`: добавить `omarchy.dock`, `omarchy.notifications`.
+- `plugins`: добавить `funtik.dock`, `funtik.notifications`, `funtik.background`, `funtik.image-picker` (последние два — замена штатных `omarchy.background` и `omarchy.image-picker` с сохранением прежнего вида пикера);
+- `disabledPlugins`: добавить `omarchy.dock`, `omarchy.notifications`, `omarchy.background`, `omarchy.image-picker`.
 
 Перезапустите шелл: `omarchy restart shell`.
+
+### Обои для каждого рабочего стола (`funtik.background`, `funtik.image-picker`)
+
+Выбор обоев в пикере (шестерёнка/фон рабочего стола) получил переключатель
+«Куда поставить»: **Все столы** или **Только этот стол**. При выборе
+«Только этот стол» обои применяются к активному рабочему столу (1–8) и
+запоминаются при переключении столов и перезапуске шелла. По умолчанию
+выбор, как и раньше, ставит обои на все столы. При смене темы
+per-workspace обои сбрасываются вместе с новыми глобальными обоями.
+Состояние хранится в `~/.local/state/omarchy/funtik-wallpapers.json`.
+Плагины `funtik.background` и `funtik.image-picker` — клоны штатных
+плагинов Omarchy; их нужно включать в `plugins`, а `omarchy.background` и
+`omarchy.image-picker` — добавлять в `disabledPlugins`.
 
 Hyprland blur за выезжающими панелями уже включён темой через
 `hyprland.lua`? Нет — для блюра попапов нужен layer-rule из основного

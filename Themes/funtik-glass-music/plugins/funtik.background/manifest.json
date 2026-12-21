@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "funtik.background",
+  "name": "Funtik Background",
+  "version": "1.0.0",
+  "author": "funtik",
+  "description": "Desktop background renderer with global and per-workspace wallpapers",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Background.qml"
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.background"
+  }
+}
