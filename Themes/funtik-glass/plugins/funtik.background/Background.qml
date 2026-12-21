@@ -345,6 +345,13 @@ Item {
     saveOverrides()
   }
 
+  onOverridesChanged: {
+    for (var id in overrides) {
+      var path = overrides[id]
+      if (typeof path === "string" && path) requestNativeSize(path)
+    }
+  }
+
   function onThemeGenerationLoaded(raw) {
     var next = String(raw || "").trim()
     var changed = themeGeneration !== "" && next !== themeGeneration
@@ -590,8 +597,181 @@ Item {
         return typeof value === "string" ? value : ""
       }
 
-      onOverridePathChanged: if (overridePath) root.requestNativeSize(overridePath)
-      Component.onCompleted: if (overridePath) root.requestNativeSize(overridePath)
+      // Effective wallpaper for any workspace id, preferring its override.
+      function pathForWorkspace(id) {
+        if (id > 0) {
+          var value = root.overrides[String(id)]
+          if (typeof value === "string" && value !== "") return value
+        }
+        return root.displayedBackground
+      }
+
+      // The override rendered underneath the slide. It only lags overridePath
+      // while a workspace switch is animating, so the outgoing wallpaper stays
+      // visible until the sliding frames are decoded.
+      property string shownOverridePath: ""
+      property int settledWorkspaceId: -1
+      property string settledPath: ""
+      property bool workspaceTrackingReady: false
+
+      property bool slideActive: false
+      property bool slideAnimating: false
+      property string slideOldPath: ""
+      property string slideNewPath: ""
+      property int slideDirection: 1
+      property real slideProgress: 1
+      readonly property bool slideFramesReady: slideOld.status === Image.Ready && slideNew.status === Image.Ready
+
+      // Keep every workspace override decoded at screen size for this panel,
+      // so a jump to any workspace (Super+1..8) can slide without waiting for
+      // a full-screen decode on the key press.
+      readonly property var preloadPaths: {
+        var list = []
+        for (var id in root.overrides) {
+          var path = root.overrides[id]
+          if (typeof path === "string" && path !== "" && !root.isVideo(path) && list.indexOf(path) === -1) list.push(path)
+        }
+        return list
+      }
+
+      function syncShownOverride() {
+        if (panel.slideActive) return
+        if (panel.shownOverridePath !== panel.overridePath) panel.shownOverridePath = panel.overridePath
+      }
+
+      function stopSlide() {
+        slideAnimation.stop()
+        slidePrepareTimer.stop()
+        slideReleaseTimer.stop()
+        panel.slideAnimating = false
+        panel.slideActive = false
+        panel.slideProgress = 1
+        panel.slideOldPath = ""
+        panel.slideNewPath = ""
+      }
+
+      function startWorkspaceSlide(oldId, newId, oldPath, newPath) {
+        slideAnimation.stop()
+        slideReleaseTimer.stop()
+        panel.slideActive = true
+        panel.slideAnimating = false
+        panel.slideOldPath = oldPath
+        panel.slideNewPath = newPath
+        panel.slideDirection = newId > oldId ? 1 : -1
+        panel.slideProgress = 0
+        slidePrepareTimer.restart()
+        Qt.callLater(panel.tryStartSlide)
+      }
+
+      function tryStartSlide() {
+        if (!panel.slideActive || panel.slideAnimating || panel.slideProgress >= 1) return
+        if (!panel.slideFramesReady) return
+        slidePrepareTimer.stop()
+        panel.slideAnimating = true
+        slideAnimation.restart()
+      }
+
+      function finishWorkspaceSlide() {
+        panel.slideProgress = 1
+        panel.slideAnimating = false
+        panel.releaseSlideWhenReady()
+      }
+
+      function releaseSlideWhenReady() {
+        if (!panel.slideActive || panel.slideAnimating || panel.slideProgress < 1) return
+        var nextOverride = panel.overridePath
+        if (panel.shownOverridePath !== nextOverride) {
+          panel.shownOverridePath = nextOverride
+          // Let overrideLayer bind to the new path before asking whether it
+          // already has the incoming frame ready.
+          Qt.callLater(panel.releaseSlideWhenReady)
+          return
+        }
+        var steadyReady = nextOverride !== "" ? overrideLayer.ready : base.ready
+        if (!steadyReady) {
+          slideReleaseTimer.restart()
+          return
+        }
+        slideReleaseTimer.stop()
+        panel.stopSlide()
+      }
+
+      function onWorkspaceChanged() {
+        var newId = panel.workspaceId
+        if (!panel.workspaceTrackingReady) {
+          if (!(newId > 0)) return
+          panel.workspaceTrackingReady = true
+          panel.settledWorkspaceId = newId
+          panel.settledPath = panel.pathForWorkspace(newId)
+          panel.syncShownOverride()
+          return
+        }
+        if (!(newId > 0)) return
+        var oldId = panel.settledWorkspaceId
+        var oldPath = panel.settledPath
+        var newPath = panel.pathForWorkspace(newId)
+        panel.settledWorkspaceId = newId
+        panel.settledPath = newPath
+        if (newPath) root.requestNativeSize(newPath)
+        if (!(oldId > 0) || oldId === newId || oldPath === "" || newPath === "") return
+        if (root.isVideo(oldPath) || root.isVideo(newPath) || root.suspended) {
+          if (panel.slideActive) {
+            panel.stopSlide()
+            panel.syncShownOverride()
+          }
+          return
+        }
+        panel.startWorkspaceSlide(oldId, newId, oldPath, newPath)
+      }
+
+      onWorkspaceIdChanged: panel.onWorkspaceChanged()
+      onOverridePathChanged: {
+        if (overridePath) root.requestNativeSize(overridePath)
+        // Deferred so a workspace change has already decided to slide and can
+        // keep the outgoing layer underneath the animation.
+        Qt.callLater(panel.syncShownOverride)
+      }
+      Component.onCompleted: {
+        if (overridePath) root.requestNativeSize(overridePath)
+        var id = workspaceId
+        if (id > 0) {
+          panel.workspaceTrackingReady = true
+          panel.settledWorkspaceId = id
+          panel.settledPath = panel.pathForWorkspace(id)
+        }
+        panel.syncShownOverride()
+      }
+
+      Timer {
+        id: slidePrepareTimer
+        interval: 1000
+        repeat: false
+        onTriggered: {
+          if (!panel.slideActive || panel.slideAnimating) return
+          panel.stopSlide()
+          panel.syncShownOverride()
+        }
+      }
+
+      Timer {
+        id: slideReleaseTimer
+        interval: 1200
+        repeat: false
+        onTriggered: {
+          if (panel.slideActive && !panel.slideAnimating) panel.stopSlide()
+        }
+      }
+
+      NumberAnimation {
+        id: slideAnimation
+        target: panel
+        property: "slideProgress"
+        from: 0
+        to: 1
+        duration: Style.duration(340)
+        easing.type: Easing.OutCubic
+        onFinished: panel.finishWorkspaceSlide()
+      }
 
       screen: modelData
       visible: !root.suspended
@@ -664,7 +844,10 @@ Item {
         constrainDecode: true
         decodeSize: panel.decodeSize(root.displayedBackground)
         onFailedChanged: if (failed) root.recoverBackground(path)
-        onReadyChanged: panel.readyFrames = 0
+        onReadyChanged: {
+          panel.readyFrames = 0
+          panel.releaseSlideWhenReady()
+        }
       }
 
       Image {
@@ -752,11 +935,76 @@ Item {
       BackgroundMedia {
         id: overrideLayer
         anchors.fill: parent
-        visible: panel.overridePath !== ""
-        path: panel.overridePath
+        visible: panel.shownOverridePath !== ""
+        path: panel.shownOverridePath
         cached: true
         constrainDecode: true
-        decodeSize: panel.decodeSize(panel.overridePath)
+        decodeSize: panel.decodeSize(panel.shownOverridePath)
+        onReadyChanged: panel.releaseSlideWhenReady()
+      }
+
+      // Horizontal workspace slider. The outgoing and incoming wallpapers
+      // travel together, so the compositor swap never exposes a stale frame
+      // on the new workspace.
+      Item {
+        id: workspaceSlide
+        anchors.fill: parent
+        visible: panel.slideActive && panel.slideFramesReady
+
+        Image {
+          id: slideOld
+          width: parent.width
+          height: parent.height
+          x: panel.slideDirection > 0
+            ? -panel.slideProgress * parent.width
+            : panel.slideProgress * parent.width
+          readonly property size decode: panel.decodeSize(panel.slideOldPath)
+          source: panel.slideOldPath !== "" && decode.width > 0 ? root.imageUrl(panel.slideOldPath) : ""
+          sourceSize.width: decode.width
+          sourceSize.height: decode.height
+          fillMode: Image.PreserveAspectCrop
+          asynchronous: true
+          cache: true
+          smooth: true
+          mipmap: true
+          onStatusChanged: panel.tryStartSlide()
+        }
+
+        Image {
+          id: slideNew
+          width: parent.width
+          height: parent.height
+          x: panel.slideDirection > 0
+            ? (1 - panel.slideProgress) * parent.width
+            : -(1 - panel.slideProgress) * parent.width
+          readonly property size decode: panel.decodeSize(panel.slideNewPath)
+          source: panel.slideNewPath !== "" && decode.width > 0 ? root.imageUrl(panel.slideNewPath) : ""
+          sourceSize.width: decode.width
+          sourceSize.height: decode.height
+          fillMode: Image.PreserveAspectCrop
+          asynchronous: true
+          cache: true
+          smooth: true
+          mipmap: true
+          onStatusChanged: panel.tryStartSlide()
+        }
+      }
+
+      Repeater {
+        model: panel.preloadPaths
+        Image {
+          required property string modelData
+          visible: false
+          readonly property size decode: panel.decodeSize(modelData)
+          source: decode.width > 0 ? root.imageUrl(modelData) : ""
+          sourceSize.width: decode.width
+          sourceSize.height: decode.height
+          fillMode: Image.PreserveAspectCrop
+          asynchronous: true
+          cache: true
+          smooth: true
+          mipmap: true
+        }
       }
 
       Connections {
@@ -764,6 +1012,10 @@ Item {
         function onIncomingBackgroundChanged() {
           panel.maskReady = false
           panel.maybeStartReveal()
+        }
+        function onDisplayedBackgroundChanged() {
+          if (!panel.workspaceTrackingReady || !(panel.workspaceId > 0)) return
+          panel.settledPath = panel.pathForWorkspace(panel.workspaceId)
         }
       }
 

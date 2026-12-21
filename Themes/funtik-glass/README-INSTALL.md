@@ -57,6 +57,9 @@ cp -r plugins/funtik.* ~/.config/omarchy/plugins/
 выбор, как и раньше, ставит обои на все столы. При смене темы
 per-workspace обои сбрасываются вместе с новыми глобальными обоями.
 Состояние хранится в `~/.local/state/omarchy/funtik-wallpapers.json`.
+Переключение рабочих столов анимируется горизонтальным слайдом: обои
+старого и нового стола сдвигаются вместе, поэтому смена обоев проходит без
+мелькания. Направление слайда зависит от номера стола.
 Плагины `funtik.background` и `funtik.image-picker` — клоны штатных
 плагинов Omarchy; их нужно включать в `plugins`, а `omarchy.background` и
 `omarchy.image-picker` — добавлять в `disabledPlugins`.
